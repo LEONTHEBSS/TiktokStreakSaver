@@ -25,6 +25,9 @@ public class BootReceiver : BroadcastReceiver
             {
                 StreakScheduler.ScheduleNextRun(context);
             }
+
+            // The daily reminder is independent of the streak run alarm, so re-arm it too.
+            DailyReminderScheduler.Sync(context);
         }
     }
 }
