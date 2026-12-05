@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
@@ -43,3 +43,12 @@ jobs:
           name: StreakSaver-debug
           path: out/StreakSaver-debug.apk
           if-no-files-found: error
+
+      - name: Publish downloadable release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: debug-build-${{ github.run_number }}
+          name: Streak Saver debug build ${{ github.run_number }}
+          body: Debug APK (not store-signed). Install from unknown sources.
+          prerelease: true
+          files: out/StreakSaver-debug.apk
