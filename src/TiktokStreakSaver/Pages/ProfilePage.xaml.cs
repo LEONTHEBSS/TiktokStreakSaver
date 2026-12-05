@@ -78,6 +78,7 @@ public partial class ProfilePage : ContentPage
         _suppressChatPriorityChanged = false;
 
         FixedTimeSwitch.IsToggled = _settingsService.GetUseFixedTime();
+        DailyReminderSwitch.IsToggled = _settingsService.GetDailyReminderEnabled();
         ScheduleTimePicker.Time = new TimeSpan(
             _settingsService.GetFixedTimeHour(),
             _settingsService.GetFixedTimeMinute(), 0);
@@ -241,6 +242,15 @@ public partial class ProfilePage : ContentPage
             TiktokStreakSaver.Platforms.Android.StreakScheduler.ScheduleNextRun(context);
         else
             TiktokStreakSaver.Platforms.Android.StreakScheduler.CancelSchedule(context);
+#endif
+    }
+
+    private void OnDailyReminderToggled(object? sender, ToggledEventArgs e)
+    {
+        _settingsService.SetDailyReminderEnabled(e.Value);
+#if ANDROID
+        var context = Platform.CurrentActivity ?? Android.App.Application.Context;
+        TiktokStreakSaver.Platforms.Android.DailyReminderScheduler.Sync(context);
 #endif
     }
 

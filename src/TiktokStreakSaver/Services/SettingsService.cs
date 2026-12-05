@@ -23,6 +23,9 @@ public class SettingsService
     private const string FixedTimeHourKey = "fixed_time_hour";
     private const string FixedTimeMinuteKey = "fixed_time_minute";
     private const string ChatPriorityKey = "chat_priority";
+    private const string DailyReminderEnabledKey = "daily_reminder_enabled";
+    private const string DailyReminderHourKey = "daily_reminder_hour";
+    private const string DailyReminderMinuteKey = "daily_reminder_minute";
 
     // ── Resilience: retry tracking + event-driven recovery flags ──
     private const string RetryCountTodayKey = "retry_count_today";
@@ -637,6 +640,31 @@ public class SettingsService
     /// the system battery-low broadcast and today's streak hasn't been sent yet.
     /// Default ON.
     /// </summary>
+    #region Daily Reminder
+
+    /// <summary>Off by default: the reminder is opt-in.</summary>
+    public bool GetDailyReminderEnabled() => _storage.GetBool(DailyReminderEnabledKey, false);
+
+    public void SetDailyReminderEnabled(bool value) => _storage.SetBool(DailyReminderEnabledKey, value);
+
+    public int GetDailyReminderHour()
+    {
+        var stored = _storage.GetLong(DailyReminderHourKey, -1);
+        return stored >= 0 ? (int)stored : ReminderPolicy.DefaultHour;
+    }
+
+    public void SetDailyReminderHour(int hour) => _storage.SetLong(DailyReminderHourKey, Math.Clamp(hour, 0, 23));
+
+    public int GetDailyReminderMinute()
+    {
+        var stored = _storage.GetLong(DailyReminderMinuteKey, -1);
+        return stored >= 0 ? (int)stored : ReminderPolicy.DefaultMinute;
+    }
+
+    public void SetDailyReminderMinute(int minute) => _storage.SetLong(DailyReminderMinuteKey, Math.Clamp(minute, 0, 59));
+
+    #endregion
+
     public bool GetSendOnBatteryLow() => _storage.GetBool(SendOnBatteryLowKey, true);
 
     public void SetSendOnBatteryLow(bool value) => _storage.SetBool(SendOnBatteryLowKey, value);

@@ -20,6 +20,7 @@ Streak Saver is an open-source app that automatically sends messages to your Tik
 - **👥 Multiple Friends** — Add, edit, import, and export your streak list
 - **📱 Background Service** — Runs even when the app is closed
 - **🔔 Smart Notifications** — Foreground progress notification while sending; separate completion / offline alert
+- **⏰ Daily Reminder** — Optional local notification at 22:30 if today's streak has not been sent yet (off by default; toggle on Profile)
 - **🌐 Offline Resilience** — If the device has no Wi-Fi or mobile data when an alarm fires, the run is skipped, the user is notified, and a retry is automatically scheduled in 1 hour (no streak slot wasted)
 - **🔄 Boot Persistence** — Automatically reschedules the next run after device restart
 - **🔐 Cookie-Based Session** — Login once via WebView; the captured user agent is reused for every background run so cookies stay valid
@@ -169,6 +170,10 @@ TiktokStreakSaver/
 ### Run interval
 
 On the **Profile** page, the **Run interval** stepper sets how many hours to wait after each successful run before the next automatic background run. Allowed range is **1–23 hours**, default **23 h** (the classic streak window).
+
+### Daily reminder
+
+On **Profile**, turn on **Daily reminder** to get a local notification at 22:30 when today has no successful run. It only reads the app's own run history and never contacts TikTok.
 
 ### Randomized messages
 

@@ -220,6 +220,18 @@
                                     Toggled="OnScheduleToggled"/>
                         </Grid>
 
+                        <!-- Daily reminder: local notification if today's streak has not been sent -->
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
+                            <VerticalStackLayout VerticalOptions="Center" Spacing="4">
+                                <Label Text="Daily reminder" Style="{StaticResource ControlTitleLabel}"/>
+                                <Label Text="Notify me at 22:30 if today's streak has not been sent" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="DailyReminderSwitch"
+                                    Grid.Column="1"
+                                    VerticalOptions="Center"
+                                    Toggled="OnDailyReminderToggled"/>
+                        </Grid>
+
                         <!-- Daily Schedule (visible when automation is ON) -->
                         <VerticalStackLayout x:Name="ScheduleOptionsPanel" IsVisible="False" Spacing="12">
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
