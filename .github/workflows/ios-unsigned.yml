@@ -1,0 +1,38 @@
+name: iOS unsigned IPA
+
+# Not run on real hardware. The native engine, extension and App Intents are not built, so sending is disabled; the IPA must be re-signed to install.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/mac-ios-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp global.ci.json global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui
+      - name: Build unsigned app
+        run: |
+          dotnet build src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-ios -c Release \
+            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=ios-arm64 \
+            -p:EnableCodeSigning=false -p:SkipIosNativeBuild=true
+      - name: Package IPA
+        run: |
+          APP=$(find src/TiktokStreakSaver/bin/Release/net9.0-ios/ios-arm64 -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry StreakSaver-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: ipa/StreakSaver-unsigned.ipa
+          if-no-files-found: error

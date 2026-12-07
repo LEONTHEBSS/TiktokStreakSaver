@@ -2,13 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TiktokStreakSaver.AboutPopupPage"
-             BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource OffBlack}}"
+             BackgroundColor="{DynamicResource AppBackground}"
              Shell.PresentationMode="ModalAnimated">
 
+    <Grid>
+    <BoxView Style="{StaticResource PageGlow}"/>
     <Grid RowDefinitions="Auto, *, Auto" Padding="24" RowSpacing="24">
         
         <!-- Header -->
-        <VerticalStackLayout Grid.Row="0" Spacing="4" HorizontalOptions="Center" Margin="0, 16, 0, 0">
+        <VerticalStackLayout x:Name="PopupHeader" Grid.Row="0" Spacing="4" HorizontalOptions="Center" Margin="0, 16, 0, 0">
             <Label x:Name="HeaderTitle"
                    Text="Welcome to Streak Saver"
                    Style="{StaticResource PageTitleLabel}"
@@ -27,11 +29,11 @@
         </VerticalStackLayout>
 
         <!-- Scrollable content area -->
-        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+        <ScrollView x:Name="PopupBody" Grid.Row="1" VerticalScrollBarVisibility="Never">
             <VerticalStackLayout Spacing="24">
                 
                 <Border Style="{StaticResource SectionCard}" 
-                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
+                        BackgroundColor="{DynamicResource SurfaceRaised}"
                         StrokeThickness="0"
                         Padding="0"
                         x:Name="ChangelogBorder">
@@ -54,7 +56,7 @@
                     <Label Text="Open source" Style="{StaticResource SectionLabel}" Margin="0, 0, 0, 4"/>
                     <Label Text="Streak Saver by Jon2G" Style="{StaticResource ValueLabel}"/>
                     <Label Text="https://github.com/Jon2G/TiktokStreakSaver"
-                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                           TextColor="{DynamicResource TextSecondary}"
                            FontSize="12" />
                 </VerticalStackLayout>
 
@@ -65,7 +67,7 @@
                             <FormattedString>
                                 <Span Text="The current UI and most of the stability work in this version are a direct port of the rewrite that " />
                                 <Span Text="eulfn"
-                                      TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                      TextColor="{DynamicResource Primary}"
                                       TextDecorations="Underline">
                                     <Span.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnFeenerCreditTapped" />
@@ -73,7 +75,7 @@
                                 </Span>
                                 <Span Text=" did in his fork " />
                                 <Span Text="streak-tiktok"
-                                      TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                      TextColor="{DynamicResource Primary}"
                                       TextDecorations="Underline">
                                     <Span.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnFeenerCreditTapped" />
@@ -105,7 +107,7 @@
                             <FormattedString>
                                 <Span Text="Login and inbox fixes for the open crash and “friend skipped” reports come from " />
                                 <Span Text="RusdiEneri"
-                                      TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                      TextColor="{DynamicResource Primary}"
                                       TextDecorations="Underline">
                                     <Span.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnRusdiCreditTapped" />
@@ -121,7 +123,7 @@
                 <VerticalStackLayout Spacing="8" Margin="0, 0, 0, 12">
                     <Label Text="Privacy &amp; System Permissions" 
                            Style="{StaticResource SectionLabel}" 
-                           TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}" 
+                           TextColor="{DynamicResource TextSecondary}" 
                            FontSize="12"/>
                     <Label Text="All operations execute locally on your device. Zero credentials or messaging session keys are extracted or broadcasted remotely. Background automations require battery exemptions and exact-alarm scheduling to function reliably." 
                            Style="{StaticResource DataLabel}" 
@@ -133,48 +135,38 @@
         </ScrollView>
 
         <!-- Sticky Footer -->
-        <VerticalStackLayout Grid.Row="2" Spacing="8">
+        <VerticalStackLayout x:Name="PopupFooter" Grid.Row="2" Spacing="8">
 
             <!-- Download progress — hidden unless download is active -->
             <Label x:Name="ProgressLabel"
                    IsVisible="False"
                    HorizontalTextAlignment="Center"
-                   TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}"
+                   TextColor="{DynamicResource TextSecondary}"
                    FontSize="13"/>
 
             <!-- Update buttons: Install + Later (shown only for update popups) -->
             <Grid x:Name="UpdateButtonGrid"
                   ColumnDefinitions="*, 12, *"
                   IsVisible="False">
-                <Button x:Name="LaterButton"
+                <Button Style="{StaticResource SecondaryButton}" x:Name="LaterButton"
                         Grid.Column="0"
                         Text="Later"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                        TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray200}}"
-                        CornerRadius="12"
                         HeightRequest="56"
                         Clicked="OnLaterClicked"/>
-                <Button x:Name="InstallButton"
+                <Button Style="{StaticResource PrimaryButton}" x:Name="InstallButton"
                         Grid.Column="2"
                         Text="Install"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                        TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
-                        FontFamily="InterSemiBold"
-                        CornerRadius="12"
                         HeightRequest="56"
                         Clicked="OnInstallClicked"/>
             </Grid>
 
             <!-- Continue button: shown only for onboarding (non-update) popups -->
-            <Button x:Name="CloseButton"
+            <Button Style="{StaticResource GradientButton}" x:Name="CloseButton"
                     Text="Continue"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                    TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
-                    FontFamily="InterSemiBold"
-                    CornerRadius="12"
                     HeightRequest="56"
                     Clicked="OnCloseClicked"/>
 
         </VerticalStackLayout>
+    </Grid>
     </Grid>
 </ContentPage>

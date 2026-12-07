@@ -9,7 +9,7 @@ public partial class FloatingNavBar : ContentView
 {
     /// <summary>
     /// Bindable property to set which tab is currently selected.
-    /// Values: "Dashboard", "History", "Friends", "Profile"
+    /// Values: "Dashboard", "History", "Friends", "Achievements", "Profile"
     /// </summary>
     public static readonly BindableProperty CurrentTabProperty =
         BindableProperty.Create(nameof(CurrentTab), typeof(string), typeof(FloatingNavBar), "Dashboard",
@@ -24,6 +24,30 @@ public partial class FloatingNavBar : ContentView
     public FloatingNavBar()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += (_, _) => Services.ThemeService.Changed -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e) => UpdateVisualState(CurrentTab);
+
+    private void OnLoaded(object? sender, EventArgs e)
+    {
+        Services.ThemeService.Changed -= OnThemeChanged;
+        Services.ThemeService.Changed += OnThemeChanged;
+        UpdateVisualState(CurrentTab);
+
+        var indicator = CurrentTab switch
+        {
+            "Achievements" => AchievementsIndicator,
+            "History" => HistoryIndicator,
+            "Friends" => FriendsIndicator,
+            "Profile" => ProfileIndicator,
+            _ => DashboardIndicator
+        };
+        if (!Services.ThemeService.EffectsEnabled) return;
+        _ = Motion.PopAsync(indicator);
+        indicator.TranslationY = 8;
+        _ = indicator.TranslateTo(0, 0, 320, Easing.SpringOut);
     }
 
     protected override void OnParentSet()
@@ -47,32 +71,27 @@ public partial class FloatingNavBar : ContentView
 
     private void UpdateVisualState(string activeTab)
     {
-        var activeBg = GetThemeColor("PrimarySubtle", "#FFE4EA");
+        var activeBg = GetThemeColor("PrimaryTint", "#29FE2C55");
         var activeText = GetThemeColor("Primary", "#FE2C55");
-        var inactiveText = GetThemeColor("Gray400", "#8B8F96");
-
-        bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
-        if (isDark)
-        {
-            activeBg = Color.FromArgb("#3AFE2C55"); // subtle primary tint
-            activeText = GetThemeColor("PrimaryDark", "#FE2C55");
-            inactiveText = GetThemeColor("Gray500", "#5F636A");
-        }
+        var inactiveText = GetThemeColor("TextMuted", "#73748A");
 
         DashboardIndicator.BackgroundColor = Colors.Transparent;
         HistoryIndicator.BackgroundColor = Colors.Transparent;
         FriendsIndicator.BackgroundColor = Colors.Transparent;
         ProfileIndicator.BackgroundColor = Colors.Transparent;
+        AchievementsIndicator.BackgroundColor = Colors.Transparent;
 
         DashboardIcon.Fill = new SolidColorBrush(inactiveText);
         HistoryIcon.Fill = new SolidColorBrush(inactiveText);
         FriendsIcon.Fill = new SolidColorBrush(inactiveText);
         ProfileIcon.Fill = new SolidColorBrush(inactiveText);
+        AchievementsIcon.Fill = new SolidColorBrush(inactiveText);
 
         DashboardLabel.TextColor = inactiveText;
         HistoryLabel.TextColor = inactiveText;
         FriendsLabel.TextColor = inactiveText;
         ProfileLabel.TextColor = inactiveText;
+        AchievementsLabel.TextColor = inactiveText;
 
         Border activeIndicator;
         Microsoft.Maui.Controls.Shapes.Path activeIcon;
@@ -83,6 +102,8 @@ public partial class FloatingNavBar : ContentView
                 activeIndicator = HistoryIndicator; activeIcon = HistoryIcon; activeLabel = HistoryLabel; break;
             case "Friends":
                 activeIndicator = FriendsIndicator; activeIcon = FriendsIcon; activeLabel = FriendsLabel; break;
+            case "Achievements":
+                activeIndicator = AchievementsIndicator; activeIcon = AchievementsIcon; activeLabel = AchievementsLabel; break;
             case "Profile":
                 activeIndicator = ProfileIndicator; activeIcon = ProfileIcon; activeLabel = ProfileLabel; break;
             default:
@@ -112,6 +133,13 @@ public partial class FloatingNavBar : ContentView
         if (CurrentTab == "Friends") return;
         await AnimatePress(FriendsIndicator);
         await Shell.Current.GoToAsync("//FriendsPage");
+    }
+
+    private async void OnAchievementsTapped(object? sender, TappedEventArgs e)
+    {
+        if (CurrentTab == "Achievements") return;
+        await AnimatePress(AchievementsIndicator);
+        await Shell.Current.GoToAsync("//AchievementsPage");
     }
 
     private async void OnProfileTapped(object? sender, TappedEventArgs e)

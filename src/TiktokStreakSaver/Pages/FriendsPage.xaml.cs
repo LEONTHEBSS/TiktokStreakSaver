@@ -1,6 +1,8 @@
-using Microsoft.Maui.Controls.Shapes;
+﻿using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
+
+using TiktokStreakSaver.Views;
 
 namespace TiktokStreakSaver.Pages;
 
@@ -38,11 +40,7 @@ public partial class FriendsPage : ContentPage
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
 
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
+        await Motion.StaggerAsync(ContentStack);
         LoadLists();
         await RefreshLoginBannerAsync();
 
@@ -169,32 +167,28 @@ public partial class FriendsPage : ContentPage
     private void UpdateStatsCard(List<FriendConfig> allItems)
     {
         FriendsStatsCard.IsVisible = allItems.Count > 0;
-        TotalFriendsLabel.Text = allItems.Count.ToString();
-        EnabledFriendsLabel.Text = allItems.Count(f => f.IsEnabled).ToString();
+        Motion.CountTo(TotalFriendsLabel, allItems.Count);
+        Motion.CountTo(EnabledFriendsLabel, allItems.Count(f => f.IsEnabled));
         var today = DateTime.Now.Date;
-        SentTodayLabel.Text = allItems.Count(f => f.LastMessageSent.HasValue && f.LastMessageSent.Value.Date == today).ToString();
+        Motion.CountTo(SentTodayLabel, allItems.Count(f => f.LastMessageSent.HasValue && f.LastMessageSent.Value.Date == today));
     }
 
     private View CreateEntryView(FriendConfig friend)
     {
         var border = new Border
         {
-            StrokeShape = new RoundRectangle { CornerRadius = 16 },
-            Stroke = Colors.Transparent,
-            Padding = new Thickness(14, 12),
+            Style = (Style)Application.Current!.Resources["ListItemBorder"],
             Opacity = 0,
             TranslationY = 10
         };
-        border.SetAppThemeColor(Border.BackgroundColorProperty,
-            GetThemeColor("Gray100", "#F3F4F6"),
-            GetThemeColor("Gray900", "#111827"));
-        _ = border.FadeTo(1, 300, Easing.CubicOut);
-        _ = border.TranslateTo(0, 0, 300, Easing.CubicOut);
+        _ = border.FadeTo(1, 240, Easing.CubicOut);
+        _ = border.TranslateTo(0, 0, 240, Easing.CubicOut);
 
         var grid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitionCollection
             {
+                new ColumnDefinition { Width = GridLength.Auto },
                 new ColumnDefinition { Width = GridLength.Star },
                 new ColumnDefinition { Width = GridLength.Auto },
                 new ColumnDefinition { Width = GridLength.Auto },
@@ -207,14 +201,14 @@ public partial class FriendsPage : ContentPage
         var displayName = string.IsNullOrEmpty(friend.DisplayName) ? friend.Username : friend.DisplayName;
         infoStack.Children.Add(new Label { Text = displayName, FontSize = 15, FontFamily = "InterSemiBold" });
         var subtitleText = friend.IsGroup ? "Group" : $"@{friend.Username}";
-        infoStack.Children.Add(new Label { Text = subtitleText, FontSize = 13, TextColor = GetThemeColor("Gray400", "#8B8F96") });
+        infoStack.Children.Add(new Label { Text = subtitleText, FontSize = 13, TextColor = GetThemeColor("TextSecondary", "#A6A7B5") });
 
         var healthColor = friend.ConsecutiveFailures switch
         {
-            >= 3 => GetThemeColor("Error", "#9C2121"),
-            > 0 => GetThemeColor("Warning", "#A87A2A"),
-            _ when friend.LastMessageSent.HasValue => GetThemeColor("Success", "#22946E"),
-            _ => GetThemeColor("Gray400", "#8B8F96")
+            >= 3 => GetThemeColor("ErrorDark", "#D94A4A"),
+            > 0 => GetThemeColor("WarningDark", "#D7AC61"),
+            _ when friend.LastMessageSent.HasValue => GetThemeColor("SuccessDark", "#47D5A6"),
+            _ => GetThemeColor("TextSecondary", "#A6A7B5")
         };
         var healthText = friend.ConsecutiveFailures > 0
             ? $"{friend.ConsecutiveFailures} consecutive failure{(friend.ConsecutiveFailures == 1 ? string.Empty : "s")}" +
@@ -234,15 +228,17 @@ public partial class FriendsPage : ContentPage
         {
             Text = healthText,
             FontSize = 12,
-            TextColor = GetThemeColor("Gray400", "#8B8F96"),
+            TextColor = GetThemeColor("TextSecondary", "#A6A7B5"),
             VerticalOptions = LayoutOptions.Center
         });
         SemanticProperties.SetDescription(healthRow, healthText);
         infoStack.Children.Add(healthRow);
-        grid.Children.Add(infoStack);
+        grid.Add(new StreakBadge(friend.StreakOn(DateTime.Now), friend.SuccessCount,
+            pending: friend.AppStreak.HasValue && friend.LastMessageSent?.Date != DateTime.Today), 0);
+        grid.Add(infoStack, 1);
 
         var editButton = new Button { Text = "Edit", BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
-        editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+        editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("TextSecondary"), GetThemeColor("TextSecondary"));
         editButton.Clicked += async (s, e) =>
         {
             var promptTitle = friend.IsGroup ? "Edit Group" : "Edit Friend";
@@ -250,9 +246,9 @@ public partial class FriendsPage : ContentPage
                 ? "Enter the group name (must match the TikTok chat header):"
                 : "Enter new display name:";
             var newName = await DisplayPromptAsync(promptTitle, promptMessage, initialValue: friend.DisplayName ?? friend.Username);
-            if (newName != null) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
+            if (newName != null) { friend.DisplayName = newName; await AskStreakAsync(friend); _settingsService.UpdateFriend(friend); LoadLists(); }
         };
-        Grid.SetColumn(editButton, 1); grid.Children.Add(editButton);
+        Grid.SetColumn(editButton, 2); grid.Children.Add(editButton);
 
         var deleteButton = new Button { Text = "Delete", BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         deleteButton.TextColor = GetThemeColor("DeleteColor", "#EE1D52");
@@ -262,13 +258,13 @@ public partial class FriendsPage : ContentPage
             var confirm = await DisplayAlert($"Remove {noun}", $"Remove {displayName} from the list?", "Remove", "Cancel");
             if (confirm) { _settingsService.RemoveFriend(friend.Id); LoadLists(); }
         };
-        Grid.SetColumn(deleteButton, 2); grid.Children.Add(deleteButton);
+        Grid.SetColumn(deleteButton, 3); grid.Children.Add(deleteButton);
 
         var toggleSwitch = new Switch { IsToggled = friend.IsEnabled, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         toggleSwitch.SetAppThemeColor(Switch.ThumbColorProperty, GetThemeColor("White"), GetThemeColor("White"));
         toggleSwitch.SetAppThemeColor(Switch.OnColorProperty, GetThemeColor("Primary", "#FE2C55"), GetThemeColor("Primary", "#FE2C55"));
         toggleSwitch.Toggled += (s, e) => { friend.IsEnabled = e.Value; _settingsService.UpdateFriend(friend); };
-        Grid.SetColumn(toggleSwitch, 3); grid.Children.Add(toggleSwitch);
+        Grid.SetColumn(toggleSwitch, 4); grid.Children.Add(toggleSwitch);
 
         border.Content = grid;
         return border;
@@ -284,10 +280,12 @@ public partial class FriendsPage : ContentPage
         FriendsModeTabBorder.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
         FriendsModeTabLabel.TextColor = GetThemeColor("White", "#FFFFFF");
         GroupsModeTabBorder.BackgroundColor = Colors.Transparent;
-        GroupsModeTabLabel.TextColor = GetThemeColor("Gray600", "#5F636A");
+        GroupsModeTabLabel.TextColor = GetThemeColor("TextSecondary", "#A6A7B5");
 
         FriendsModeContainer.IsVisible = true;
         GroupsModeContainer.IsVisible = false;
+        _ = Motion.PopAsync(FriendsModeTabBorder);
+        _ = Motion.EnterAsync(FriendsModeContainer);
     }
 
     private void OnGroupsModeTapped(object? sender, TappedEventArgs e)
@@ -298,10 +296,12 @@ public partial class FriendsPage : ContentPage
         GroupsModeTabBorder.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
         GroupsModeTabLabel.TextColor = GetThemeColor("White", "#FFFFFF");
         FriendsModeTabBorder.BackgroundColor = Colors.Transparent;
-        FriendsModeTabLabel.TextColor = GetThemeColor("Gray600", "#5F636A");
+        FriendsModeTabLabel.TextColor = GetThemeColor("TextSecondary", "#A6A7B5");
 
         FriendsModeContainer.IsVisible = false;
         GroupsModeContainer.IsVisible = true;
+        _ = Motion.PopAsync(GroupsModeTabBorder);
+        _ = Motion.EnterAsync(GroupsModeContainer);
     }
 
     // ─── Friends actions ─────────────────────────────────────────────────────
@@ -311,9 +311,16 @@ public partial class FriendsPage : ContentPage
     private void OnAddFriendClicked(object? sender, EventArgs e)
     {
         AddFriendPanel.IsVisible = true;
+        _ = Motion.EnterAsync(AddFriendPanel, -8);
         NewFriendUsernameEntry.Text = string.Empty;
         NewFriendDisplayNameEntry.Text = string.Empty;
         NewFriendUsernameEntry.Focus();
+    }
+
+    private async void OnPickFromTikTokClicked(object? sender, EventArgs e)
+    {
+        if (_lastIsRunning) return;
+        await Navigation.PushAsync(new TikTokPickerPage());
     }
 
     private void OnCancelAddFriend(object? sender, EventArgs e) => AddFriendPanel.IsVisible = false;
@@ -327,6 +334,7 @@ public partial class FriendsPage : ContentPage
         if (existing.Any(f => !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase)))
         { await DisplayAlert("Error", "This friend is already in your list", "OK"); return; }
         var friend = new FriendConfig { Username = username, DisplayName = displayName ?? string.Empty, IsEnabled = true, IsGroup = false };
+        await AskStreakAsync(friend);
         if (!_settingsService.TryAddFriend(friend, out var error))
         {
             await DisplayAlert("Could Not Save", error ?? "Friend could not be saved on this device.", "OK");
@@ -341,11 +349,14 @@ public partial class FriendsPage : ContentPage
 
     private void SetEnabledForAll(bool group, bool enabled)
     {
-        var all = _settingsService.GetFriendsList();
-        var subset = all.Where(f => f.IsGroup == group).ToList();
-        if (subset.Count == 0) return;
-        foreach (var f in subset) f.IsEnabled = enabled;
-        _settingsService.SaveFriendsList(all);
+        lock (SettingsService.FriendWriteLock)
+        {
+            var all = _settingsService.GetFriendsList();
+            var subset = all.Where(f => f.IsGroup == group).ToList();
+            if (subset.Count == 0) return;
+            foreach (var f in subset) f.IsEnabled = enabled;
+            _settingsService.SaveFriendsList(all);
+        }
         LoadLists();
     }
 
@@ -358,7 +369,9 @@ public partial class FriendsPage : ContentPage
             "Remove all direct messages? Group chats will not be affected.", "Clear", "Cancel");
         if (confirm)
         {
-            _settingsService.SaveFriendsList(groupsOnly);
+            // Re-read: a run may have recorded sends while the dialog was open.
+            lock (SettingsService.FriendWriteLock)
+                _settingsService.SaveFriendsList(_settingsService.GetFriendsList().Where(f => f.IsGroup).ToList());
             LoadLists();
         }
     }
@@ -370,6 +383,7 @@ public partial class FriendsPage : ContentPage
     private void OnAddGroupClicked(object? sender, EventArgs e)
     {
         AddGroupPanel.IsVisible = true;
+        _ = Motion.EnterAsync(AddGroupPanel, -8);
         NewGroupNameEntry.Text = string.Empty;
         NewGroupDisplayNameEntry.Text = string.Empty;
         NewGroupNameEntry.Focus();
@@ -416,7 +430,9 @@ public partial class FriendsPage : ContentPage
             "Remove all group chats? Direct messages will not be affected.", "Clear", "Cancel");
         if (confirm)
         {
-            _settingsService.SaveFriendsList(friendsOnly);
+            // Re-read: a run may have recorded sends while the dialog was open.
+            lock (SettingsService.FriendWriteLock)
+                _settingsService.SaveFriendsList(_settingsService.GetFriendsList().Where(f => !f.IsGroup).ToList());
             LoadLists();
         }
     }
@@ -436,6 +452,7 @@ public partial class FriendsPage : ContentPage
                     { DevicePlatform.iOS, new[] { "public.json" } },
                     { DevicePlatform.WinUI, new[] { ".json" } },
                     { DevicePlatform.macOS, new[] { "json" } },
+                    { DevicePlatform.MacCatalyst, new[] { "public.json" } },
                 })
             });
             if (result == null) return;
@@ -454,39 +471,62 @@ public partial class FriendsPage : ContentPage
             catch { await DisplayAlert("Import Failed", "The file is not a valid friend list.", "OK"); return; }
             if (imported == null || imported.Count == 0) { await DisplayAlert("Import", "The file contains no entries.", "OK"); return; }
 
-            var existing = _settingsService.GetFriendsList();
             int added = 0, updated = 0, skipped = 0;
-            var seenFriends = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var seenGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in imported)
+            lock (SettingsService.FriendWriteLock)
             {
-                if (entry.IsGroup)
+                var existing = _settingsService.GetFriendsList();
+                var seenFriends = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var seenGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var entry in imported)
                 {
-                    var name = (entry.DisplayName ?? string.Empty).Trim();
-                    if (string.IsNullOrEmpty(name)) { skipped++; continue; }
-                    entry.DisplayName = name;
-                    entry.Username = string.Empty;
-                    if (!seenGroups.Add(name)) { skipped++; continue; }
-                    var match = existing.FirstOrDefault(f => f.IsGroup && f.DisplayName.Equals(name, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) { entry.Id = match.Id; existing[existing.IndexOf(match)] = entry; updated++; }
-                    else { if (string.IsNullOrEmpty(entry.Id)) entry.Id = Guid.NewGuid().ToString(); existing.Add(entry); added++; }
+                    if (entry.IsGroup)
+                    {
+                        var name = (entry.DisplayName ?? string.Empty).Trim();
+                        if (string.IsNullOrEmpty(name)) { skipped++; continue; }
+                        entry.DisplayName = name;
+                        entry.Username = string.Empty;
+                        if (!seenGroups.Add(name)) { skipped++; continue; }
+                        var match = existing.FirstOrDefault(f => f.IsGroup && f.DisplayName.Equals(name, StringComparison.OrdinalIgnoreCase));
+                        if (match != null) { entry.Id = match.Id; KeepSendFields(match, entry); existing[existing.IndexOf(match)] = entry; updated++; }
+                        else { if (string.IsNullOrEmpty(entry.Id)) entry.Id = Guid.NewGuid().ToString(); existing.Add(entry); added++; }
+                    }
+                    else
+                    {
+                        if (string.IsNullOrWhiteSpace(entry.Username) || entry.Username.Trim().TrimStart('@').Length < 2) { skipped++; continue; }
+                        entry.Username = entry.Username.Trim().TrimStart('@');
+                        entry.DisplayName = entry.DisplayName?.Trim() ?? string.Empty;
+                        if (!seenFriends.Add(entry.Username)) { skipped++; continue; }
+                        var match = existing.FirstOrDefault(f => !f.IsGroup && f.Username.Equals(entry.Username, StringComparison.OrdinalIgnoreCase));
+                        if (match != null) { entry.Id = match.Id; KeepSendFields(match, entry); existing[existing.IndexOf(match)] = entry; updated++; }
+                        else { if (string.IsNullOrEmpty(entry.Id)) entry.Id = Guid.NewGuid().ToString(); existing.Add(entry); added++; }
+                    }
                 }
-                else
-                {
-                    if (string.IsNullOrWhiteSpace(entry.Username) || entry.Username.Trim().TrimStart('@').Length < 2) { skipped++; continue; }
-                    entry.Username = entry.Username.Trim().TrimStart('@');
-                    entry.DisplayName = entry.DisplayName?.Trim() ?? string.Empty;
-                    if (!seenFriends.Add(entry.Username)) { skipped++; continue; }
-                    var match = existing.FirstOrDefault(f => !f.IsGroup && f.Username.Equals(entry.Username, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) { entry.Id = match.Id; existing[existing.IndexOf(match)] = entry; updated++; }
-                    else { if (string.IsNullOrEmpty(entry.Id)) entry.Id = Guid.NewGuid().ToString(); existing.Add(entry); added++; }
-                }
+                _settingsService.SaveFriendsList(existing);
             }
-            _settingsService.SaveFriendsList(existing);
             LoadLists();
             await DisplayAlert("Import Complete", $"Import complete.\n\nAdded: {added}\nUpdated: {updated}\nSkipped: {skipped}", "OK");
         }
         catch (Exception ex) { await DisplayAlert("Import Failed", $"Unexpected error: {ex.Message}", "OK"); }
+    }
+
+    /// <summary>Optional: the user enters the current streak; Cancel or empty leaves it unchanged.</summary>
+    private async Task AskStreakAsync(FriendConfig friend)
+    {
+        var text = await DisplayPromptAsync(Loc.T("Current streak"), Loc.T("Optional. The app counts on from this number."),
+            Loc.T("Save"), Loc.T("Skip"), keyboard: Keyboard.Numeric, maxLength: 5,
+            initialValue: friend.StreakOn(DateTime.Now)?.ToString() ?? string.Empty);
+        if (int.TryParse(text, out var days) && days >= 0)
+            friend.SetStreak(days, DateTime.Now);
+    }
+
+    private static void KeepSendFields(FriendConfig stored, FriendConfig imported)
+    {
+        imported.LastMessageSent = stored.LastMessageSent;
+        imported.AppStreak ??= stored.AppStreak;
+        imported.AppStreakDate ??= stored.AppStreakDate;
+        imported.SuccessCount = stored.SuccessCount;
+        imported.FailureCount = stored.FailureCount;
+        imported.ConsecutiveFailures = stored.ConsecutiveFailures;
     }
 
     // ─── Login banner ────────────────────────────────────────────────────────

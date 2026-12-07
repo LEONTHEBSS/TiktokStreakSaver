@@ -1,32 +1,35 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:p="clr-namespace:TiktokStreakSaver.Views.Personalize"
              xmlns:views="clr-namespace:TiktokStreakSaver.Views"
              x:Class="TiktokStreakSaver.Pages.HistoryPage"
              Title="History"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
              NavigationPage.HasNavigationBar="False"
-             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource OffBlack}}">
+             BackgroundColor="{DynamicResource AppBackground}">
 
     <Grid>
 
+        <BoxView Style="{StaticResource PageGlow}"/>
+        <p:BackgroundHost/>
+
         <RefreshView x:Name="MainRefreshView" Refreshing="OnRefreshing">
             <ScrollView>
-                <VerticalStackLayout Padding="20" Spacing="16">
+                <VerticalStackLayout x:Name="ContentStack" Padding="20" Spacing="16">
 
                     <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
                         <Label Text="Activity"
                                Style="{StaticResource PageTitleLabel}"
                                HorizontalOptions="Start"/>
                         <Label Text="Run history &amp; logs"
-                               FontFamily="InterRegular"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
+                               Style="{StaticResource PageSubtitleLabel}"
                                HorizontalOptions="Start"/>
+                        <BoxView Style="{StaticResource TitleAccent}"/>
                     </VerticalStackLayout>
 
-                <Border Style="{StaticResource SectionCard}">
+                <Border Style="{StaticResource HeroCard}">
                     <Grid ColumnDefinitions="Auto, *" ColumnSpacing="16">
                         <GraphicsView x:Name="SuccessChartView"
                                       WidthRequest="80" HeightRequest="80"/>
@@ -46,6 +49,21 @@
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="12">
+                        <Label Text="Messages sent, last 7 days" Style="{StaticResource SectionLabel}"/>
+                        <GraphicsView x:Name="WeekChartView" HeightRequest="150"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Last 28 days" Style="{StaticResource SectionLabel}"/>
+                        <GraphicsView x:Name="HeatmapView" HeightRequest="150"/>
+                        <Label x:Name="HeatmapSummaryLabel" Style="{StaticResource ControlSubLabel}"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}">
+                    <VerticalStackLayout Spacing="12">
                         <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
                             <Label Text="Run Log"
                                    Style="{StaticResource SectionLabel}"
@@ -53,7 +71,7 @@
                             <Button Grid.Column="1"
                                     Text="Clear"
                                     Style="{StaticResource TextButton}"
-                                    TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
+                                    TextColor="{StaticResource DeleteColor}"
                                     Clicked="OnClearHistoryClicked"/>
                             <Button Grid.Column="2"
                                     Text="Export"
@@ -69,7 +87,7 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <BoxView HeightRequest="100" BackgroundColor="Transparent"/>
+                <BoxView Style="{StaticResource Spacer}" HeightRequest="100"/>
 
             </VerticalStackLayout>
         </ScrollView>

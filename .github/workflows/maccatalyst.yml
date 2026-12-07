@@ -1,0 +1,36 @@
+name: Mac Catalyst app
+
+# Not run on real hardware. Ad-hoc signed, not notarized. TikTok features are disabled on Mac.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/mac-ios-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp global.ci.json global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui
+      - name: Build app
+        run: |
+          dotnet build src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-maccatalyst -c Release \
+            -p:TargetFrameworks=net9.0-maccatalyst -p:EnableCodeSigning=false -p:CreatePackage=false
+      - name: Ad-hoc sign and zip
+        run: |
+          APP=$(find src/TiktokStreakSaver/bin/Release/net9.0-maccatalyst -maxdepth 2 -name '*.app' | head -n 1)
+          test -n "$APP"
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" StreakSaver-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maccatalyst-app
+          path: StreakSaver-mac.zip
+          if-no-files-found: error

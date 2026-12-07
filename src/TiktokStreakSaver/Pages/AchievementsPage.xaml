@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:p="clr-namespace:TiktokStreakSaver.Views.Personalize"
+             xmlns:views="clr-namespace:TiktokStreakSaver.Views"
+             xmlns:bg="clr-namespace:TiktokStreakSaver.Views.Backgrounds"
+             x:Class="TiktokStreakSaver.Pages.AchievementsPage"
+             Title="Achievements"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid>
+        <BoxView Style="{StaticResource PageGlow}"/>
+        <p:BackgroundHost/>
+
+        <ScrollView>
+            <VerticalStackLayout x:Name="ContentStack" Padding="20" Spacing="16">
+
+                <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
+                    <Label Text="Achievements"
+                           Style="{StaticResource PageTitleLabel}"
+                           HorizontalOptions="Start"/>
+                    <Label x:Name="SummaryLabel"
+                           Style="{StaticResource PageSubtitleLabel}"
+                           HorizontalOptions="Start"/>
+                    <BoxView Style="{StaticResource TitleAccent}"/>
+                </VerticalStackLayout>
+
+                <Button Style="{StaticResource GradientButton}"
+                        Text="Sticker Studio"
+                        HeightRequest="52"
+                        Clicked="OnStickerStudioClicked"/>
+
+                <Grid x:Name="BadgeGrid" ColumnDefinitions="*,*" ColumnSpacing="12" RowSpacing="12"/>
+
+                <BoxView Style="{StaticResource Spacer}" HeightRequest="100"/>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <views:FloatingNavBar CurrentTab="Achievements" VerticalOptions="End"/>
+    </Grid>
+</ContentPage>

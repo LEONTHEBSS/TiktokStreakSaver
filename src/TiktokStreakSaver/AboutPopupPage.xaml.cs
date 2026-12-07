@@ -48,18 +48,26 @@ public partial class AboutPopupPage : ContentPage
         }
     }
 
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _ = Views.Motion.EnterAsync(PopupHeader, -12);
+        _ = Views.Motion.EnterAsync(PopupBody, 18, 40);
+        _ = Views.Motion.EnterAsync(PopupFooter, 24, 60);
+    }
+
     private void LoadChangelogHtml(string markdown)
     {
         bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
 
         // ── Color palette ──────────────────────────────────────────────────
-        string bg        = isDark ? "#121212" : "#F2F2F2";
+        string bg        = isDark ? "#15151D" : "#F2F2F2";
         string fg        = isDark ? "#FFFFFF" : "#000000";
-        string fgMuted   = isDark ? "#92979E" : "#666666";
-        string accent    = isDark ? "#FF6B7F" : "#FE2C55";
-        string cardBg    = isDark ? "#282828" : "#FFFFFF";
+        string fgMuted   = isDark ? "#A6A7B5" : "#666666";
+        string accent    = Services.ThemeService.Themes[Services.ThemeService.ThemeIndex].A;
+        string cardBg    = isDark ? "#22222D" : "#FFFFFF";
         string divider   = isDark ? "#3F3F3F" : "#E1E8ED";
-        string utilBg    = isDark ? "#1E1E1E" : "#F4F4F4";
+        string utilBg    = isDark ? "#22222D" : "#F4F4F4";
         string bulletCol = isDark ? "#3F3F3F" : "#E1E8ED";
 
         string bodyHtml = ConvertMarkdownToStructuredHtml(markdown);
@@ -390,6 +398,8 @@ blockquote{{
     /// <summary>Formats inline Markdown: bold, italic, inline code.</summary>
     private static string FormatInline(string text)
     {
+        // Release notes are remote text: encode before adding our own tags.
+        text = System.Net.WebUtility.HtmlEncode(text);
         // Inline code: `code`
         text = System.Text.RegularExpressions.Regex.Replace(text, @"`([^`]+)`", "<code>$1</code>");
         // Bold: **text** or __text__
@@ -429,7 +439,7 @@ blockquote{{
         if (_isDownloading) return;
 
 #if IOS
-        var url = _apkDownloadUrl ?? "https://github.com/Jon2G/TiktokStreakSaver/releases/latest";
+        var url = _apkDownloadUrl ?? "https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/latest";
         await Launcher.OpenAsync(url);
         Preferences.Default.Set("LastRemoteVersionSeen", _assignedVersion);
         try { await Navigation.PopModalAsync(); } catch { }
@@ -520,7 +530,7 @@ blockquote{{
     {
         try
         {
-            await Launcher.Default.OpenAsync("https://github.com/eulfn/streak-tiktok/releases/latest");
+            await Launcher.Default.OpenAsync("https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/latest");
         }
         catch { }
     }

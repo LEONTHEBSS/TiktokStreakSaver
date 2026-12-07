@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services.Storage;
 
@@ -38,7 +38,7 @@ public class SettingsService
     /// <summary>
     /// Maximum hourly retries per calendar day, in addition to the original scheduled run.
     /// </summary>
-    public const int MaxRetriesPerDay = 3;
+    public const int MaxRetriesPerDay = 5;
 
     /// <summary>Failure-reason value: the run was skipped because there was no Wi‑Fi/cellular.</summary>
     public const string FailureReasonNoNetwork = "no_network";
@@ -66,6 +66,10 @@ public class SettingsService
     /// Default interval in hours.
     /// </summary>
     public const int DefaultIntervalHours = 23;
+
+    /// <summary>Default daily send time (23:00), used unless the user picks another time or interval mode.</summary>
+    public const int DefaultFixedTimeHour = 23;
+    public const int DefaultFixedTimeMinute = 0;
     public const string ChatPriorityMixed = "mixed";
     public const string ChatPriorityFriendsFirst = "friends_first";
     public const string ChatPriorityGroupsFirst = "groups_first";
@@ -200,13 +204,19 @@ public class SettingsService
     }
 #endif
 
+    /// <summary>Held around every read-modify-write of the friends list.</summary>
+    internal static readonly object FriendWriteLock = new();
+
     public bool TryAddFriend(FriendConfig friend, out string? error)
     {
-        if (!TryLoadFriendsList(out var friends, out error) || friends == null)
-            friends = new List<FriendConfig>();
+        lock (FriendWriteLock)
+        {
+            if (!TryLoadFriendsList(out var friends, out error) || friends == null)
+                friends = new List<FriendConfig>();
 
-        friends.Add(friend);
-        return TrySaveFriendsList(friends, out error);
+            friends.Add(friend);
+            return TrySaveFriendsList(friends, out error);
+        }
     }
 
     public void AddFriend(FriendConfig friend)
@@ -216,19 +226,41 @@ public class SettingsService
 
     public void RemoveFriend(string friendId)
     {
-        var friends = GetFriendsList();
-        friends.RemoveAll(f => f.Id == friendId);
-        SaveFriendsList(friends);
+        lock (FriendWriteLock)
+        {
+            var friends = GetFriendsList();
+            friends.RemoveAll(f => f.Id == friendId);
+            SaveFriendsList(friends);
+        }
     }
 
+    /// <summary>
+    /// Saves a user's edit. Send statistics stay as stored, so a stale UI copy cannot
+    /// undo what a run recorded meanwhile (which could cause a second send).
+    /// </summary>
     public void UpdateFriend(FriendConfig friend)
     {
-        var friends = GetFriendsList();
-        var index = friends.FindIndex(f => f.Id == friend.Id);
-        if (index >= 0)
+        MutateFriend(friend.Id, stored =>
         {
-            friends[index] = friend;
-            SaveFriendsList(friends);
+            stored.Username = friend.Username;
+            stored.DisplayName = friend.DisplayName;
+            stored.IsEnabled = friend.IsEnabled;
+            stored.IsGroup = friend.IsGroup;
+        });
+    }
+
+    /// <summary>Applies a change to the currently stored record of one friend.</summary>
+    public void MutateFriend(string friendId, Action<FriendConfig> change)
+    {
+        lock (FriendWriteLock)
+        {
+            var friends = GetFriendsList();
+            var stored = friends.Find(f => f.Id == friendId);
+            if (stored != null)
+            {
+                change(stored);
+                SaveFriendsList(friends);
+            }
         }
     }
 
@@ -451,6 +483,15 @@ public class SettingsService
         _storage.SetLong(LastRunKey, time.Ticks);
     }
 
+    /// <summary>When the streak alarm was last armed for, or null when none is armed.</summary>
+    public DateTime? GetNextAlarmTime()
+    {
+        var ticks = _storage.GetLong("next_alarm", 0L);
+        return ticks > 0 ? new DateTime(ticks) : null;
+    }
+
+    public void SetNextAlarmTime(DateTime? time) => _storage.SetLong("next_alarm", time?.Ticks ?? 0L);
+
     /// <summary>
     /// Default off (matches fork). Users opt in via the Profile toggle.
     /// </summary>
@@ -531,7 +572,7 @@ public class SettingsService
     /// When true, scheduling uses a fixed daily clock time (Hour:Minute) instead of
     /// the rolling interval based on last run.
     /// </summary>
-    public bool GetUseFixedTime() => _storage.GetBool(UseFixedTimeKey, false);
+    public bool GetUseFixedTime() => _storage.GetBool(UseFixedTimeKey, true);
 
     public void SetUseFixedTime(bool value) => _storage.SetBool(UseFixedTimeKey, value);
 
@@ -541,7 +582,7 @@ public class SettingsService
     public int GetFixedTimeHour()
     {
         var stored = _storage.GetLong(FixedTimeHourKey, -1);
-        return stored >= 0 ? (int)stored : DateTime.Now.Hour;
+        return stored >= 0 ? (int)stored : DefaultFixedTimeHour;
     }
 
     public void SetFixedTimeHour(int hour) => _storage.SetLong(FixedTimeHourKey, Math.Clamp(hour, 0, 23));
@@ -552,7 +593,7 @@ public class SettingsService
     public int GetFixedTimeMinute()
     {
         var stored = _storage.GetLong(FixedTimeMinuteKey, -1);
-        return stored >= 0 ? (int)stored : DateTime.Now.Minute;
+        return stored >= 0 ? (int)stored : DefaultFixedTimeMinute;
     }
 
     public void SetFixedTimeMinute(int minute) => _storage.SetLong(FixedTimeMinuteKey, Math.Clamp(minute, 0, 59));

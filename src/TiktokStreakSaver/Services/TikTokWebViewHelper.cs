@@ -17,6 +17,15 @@ public static class TikTokWebViewHelper
         public bool IsValidUrl { get; set; }
     }
 
+    /// <summary>True for an https URL on tiktok.com or one of its subdomains.</summary>
+    public static bool IsTikTokHttpsUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsHttpsHostOf(uri, "tiktok.com");
+
+    public static bool IsHttpsHostOf(Uri uri, string domain) =>
+        uri.Scheme == Uri.UriSchemeHttps &&
+        (uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+         uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Stop loading and release the login WebView so TikTok video/audio does not continue in the background.</summary>
     public static void TearDownLoginWebView(WebView webView)
     {
@@ -27,7 +36,6 @@ public static class TikTokWebViewHelper
             {
                 awv.StopLoading();
                 awv.OnPause();
-                awv.PauseTimers();
                 awv.LoadUrl("about:blank");
             }
             webView.Source = null;
@@ -169,6 +177,7 @@ public static class TikTokWebViewHelper
         }
 
         if (urlLower.Contains("tiktok.com/messages") ||
+            urlLower.Contains("tiktok.com/business-suite") ||
             urlLower.Contains("tiktok.com/foryou") ||
             urlLower.Contains("tiktok.com/@"))
         {

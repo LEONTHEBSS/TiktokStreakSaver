@@ -13,6 +13,56 @@
     var checkedUsernames = {};
     var newItemsFound = 0;
 
+    // Some accounts get the messages UI inside a same-origin iframe (Business Suite).
+    // These locals shadow the globals so every query and event can target that frame.
+    var window = self;
+    var document = self.document;
+    var Event = self.Event;
+    var KeyboardEvent = self.KeyboardEvent;
+    var ClipboardEvent = self.ClipboardEvent;
+    var DataTransfer = self.DataTransfer;
+    var XPathResult = self.XPathResult;
+    var chatUiSelector = '[data-e2e*="dm-new-"], [data-e2e="chat-header"]';
+
+    var findMessagesFrame = function () {
+        var frames = self.document.querySelectorAll('iframe');
+        for (var i = 0; i < frames.length; i++) {
+            try {
+                var w = frames[i].contentWindow;
+                if (w.location.pathname.indexOf('/messages') === 0) { return w; }
+            } catch (e) { }
+        }
+        return null;
+    };
+
+    var useWindow = function (w) {
+        window = w;
+        document = w.document;
+        Event = w.Event;
+        KeyboardEvent = w.KeyboardEvent;
+        ClipboardEvent = w.ClipboardEvent;
+        DataTransfer = w.DataTransfer;
+        XPathResult = w.XPathResult;
+    };
+
+    var waitForMessagesDocument = function (callback) {
+        var started = Date.now();
+        var tick = function () {
+            if (self.document.querySelector(chatUiSelector)) { callback(); return; }
+            var frame = findMessagesFrame();
+            var expired = Date.now() - started > 30000;
+            if (frame && (frame.document.querySelector(chatUiSelector) || expired)) {
+                useWindow(frame);
+                callback();
+                return;
+            }
+            var framed = frame || self.location.pathname.indexOf('/business-suite') === 0;
+            if (!framed || expired) { callback(); return; }
+            setTimeout(tick, 500);
+        };
+        tick();
+    };
+
     var log = function (msg) {
         if (typeof StreakApp == 'undefined') {
             console.log(msg);
@@ -142,8 +192,12 @@
     // ── Chat Item Discovery ──────────────────────────────────────────────────
 
     var findChatItems = function () {
-        // Primary: current TikTok DM selectors
-        var items = document.querySelectorAll("[data-e2e*='dm-new-conversation-item'], [data-e2e*='conversation-item'], [data-e2e*='conversation']");
+        // Primary: current TikTok DM selectors. Rows first: the broad match also hits
+        // the list container, nicknames and avatars.
+        var items = document.querySelectorAll("[data-e2e*='dm-new-conversation-item']");
+        if (items.length === 0) {
+            items = document.querySelectorAll("[data-e2e*='conversation-item'], [data-e2e*='conversation']");
+        }
         if (items.length > 0) {
             log('[FIND] Found ' + items.length + ' items via: conversation selectors');
             return items;
@@ -680,5 +734,5 @@
     };
 
     // Start the automation
-    init();
+    waitForMessagesDocument(init);
 })();

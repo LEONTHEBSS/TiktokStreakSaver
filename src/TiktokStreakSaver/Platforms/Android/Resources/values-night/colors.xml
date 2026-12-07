@@ -1,9 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Theme-aware splash: dark mode (UiMode night) -->
-  <color name="maui_splash_color">#121212</color>
+  <color name="maui_splash_color">#0B0B10</color>
   <!-- Adaptive launcher icon background in dark mode (pairs with @mipmap-night-anydpi-v26/appicon*.xml) -->
-  <color name="appicon_adaptive_background">#121212</color>
+  <color name="appicon_adaptive_background">#0B0B10</color>
   <!-- Android 12+ themed splash background (dark) -->
-  <color name="splash_bg">#000000</color>
+  <color name="splash_bg">#0B0B10</color>
+  <color name="colorPrimary">#0B0B10</color>
+  <color name="colorPrimaryDark">#0B0B10</color>
+  <color name="colorAccent">#FE2C55</color>
 </resources>

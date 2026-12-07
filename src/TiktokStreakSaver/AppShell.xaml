@@ -28,6 +28,12 @@
             Shell.TabBarIsVisible="False" />
 
         <ShellContent
+            Title="Achievements"
+            ContentTemplate="{DataTemplate pages:AchievementsPage}"
+            Route="AchievementsPage"
+            Shell.TabBarIsVisible="False" />
+
+        <ShellContent
             Title="Profile"
             ContentTemplate="{DataTemplate pages:ProfilePage}"
             Route="ProfilePage"

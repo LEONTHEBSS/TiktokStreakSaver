@@ -1,4 +1,4 @@
-using TiktokStreakSaver.Services;
+﻿using TiktokStreakSaver.Services;
 using TiktokStreakSaver.Services.Storage;
 
 namespace TiktokStreakSaver;
@@ -23,9 +23,16 @@ public partial class LoginPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _ = Views.Motion.EnterAsync(LoginHeader, -12);
+        _ = Views.Motion.EnterAsync(LoginActions, 20);
         _webViewTornDown = false;
         _isLoggedIn = false;
         _completionInProgress = false;
+        if (!PlatformSupport.CanUseTikTok)
+        {
+            ShowNotAvailable();
+            return;
+        }
         LoadTikTok();
         await TryCompleteExistingSessionAsync();
     }
@@ -34,6 +41,23 @@ public partial class LoginPage : ContentPage
     {
         base.OnDisappearing();
         TearDownLoginWebView();
+    }
+
+    private void ShowNotAvailable()
+    {
+        TikTokWebView.IsVisible = false;
+        RefreshButton.IsVisible = false;
+        LoginSubtitle.Text = $"Not available on {PlatformSupport.PlatformName} yet.";
+        LoadingOverlay.Children.Clear();
+        LoadingOverlay.Children.Add(new Label
+        {
+            Text = PlatformSupport.TikTokNotReady,
+            TextColor = Colors.White,
+            FontSize = 16,
+            Margin = 32,
+            HorizontalTextAlignment = TextAlignment.Center,
+            VerticalOptions = LayoutOptions.Center,
+        });
     }
 
     private void LoadTikTok()
@@ -86,7 +110,7 @@ public partial class LoginPage : ContentPage
             rest = rest.Substring(0, amp);
 
         var decoded = Uri.UnescapeDataString(rest);
-        if (decoded.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        if (TikTokWebViewHelper.IsTikTokHttpsUrl(decoded))
             TikTokWebView.Source = decoded;
     }
 
@@ -206,9 +230,9 @@ public partial class LoginPage : ContentPage
             {
                 var body = justEnabled
 #if IOS
-                    ? "You're logged in to TikTok! Set up a daily Shortcut (see Profile) to run streaks automatically."
+                    ? "You're logged in to TikTok! Set up a daily Shortcut (see Settings) to run streaks automatically."
 #else
-                    ? "You're logged in to TikTok! Background automation has been enabled — your streaks will run on the schedule set in Profile."
+                    ? "You're logged in to TikTok! Background automation has been enabled — your streaks will run on the schedule set in Settings."
 #endif
                     : "You're logged in to TikTok! The app will use this session for streak messaging.";
                 await DisplayAlert("Logged In", body, "OK");

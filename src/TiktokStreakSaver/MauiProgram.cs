@@ -39,6 +39,10 @@ public static class MauiProgram
 #endif
             });
 
+#if WINDOWS
+        WinUI.DesktopUi.Configure();
+#endif
+
 #if DEBUG
         builder.Logging.AddDebug();
 #endif

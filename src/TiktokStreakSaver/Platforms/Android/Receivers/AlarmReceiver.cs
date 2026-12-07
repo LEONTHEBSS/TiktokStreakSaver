@@ -3,6 +3,7 @@ using Android.Content;
 using Android.OS;
 using TiktokStreakSaver;
 using TiktokStreakSaver.Platforms.Android.Services;
+using TiktokStreakSaver.Services;
 
 namespace TiktokStreakSaver.Platforms.Android.Receivers;
 
@@ -18,12 +19,23 @@ public class AlarmReceiver : BroadcastReceiver
 
         if (intent.Action == ActionStreakAlarm)
         {
-            var serviceIntent = new Intent(context, typeof(StreakService));
+            StreakScheduler.ArmFollowingSlot(context);
 
-            if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
-                context.StartForegroundService(serviceIntent);
-            else
-                context.StartService(serviceIntent);
+            try
+            {
+                var serviceIntent = new Intent(context, typeof(StreakService));
+
+                if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+                    context.StartForegroundService(serviceIntent);
+                else
+                    context.StartService(serviceIntent);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"AlarmReceiver: service start failed: {ex.Message}");
+                if (new SettingsService().IsScheduled())
+                    StreakScheduler.TryScheduleRetryOrGiveUp(context, SettingsService.FailureReasonSendError);
+            }
         }
     }
 }

@@ -3,7 +3,7 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', '!claude/mac-ios-build']
 
 permissions:
   contents: write
@@ -36,6 +36,7 @@ jobs:
             echo "$KS_B64" | base64 -d > src/TiktokStreakSaver/streaksaver.keystore
             echo "ANDROID_SIGNING_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
             echo "Using persistent keystore"
+            echo "HAS_KEY=true" >> "$GITHUB_ENV"
           else
             P=$(openssl rand -hex 12)
             keytool -genkeypair -keystore src/TiktokStreakSaver/streaksaver.keystore -alias streaksaver \
@@ -48,12 +49,12 @@ jobs:
         run: |
           dotnet publish src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-android -c Release \
             -p:TargetFrameworks=net9.0-android -p:SkipIosNativeBuild=true \
-            -p:ApplicationVersion=${{ github.run_number }} -p:ApplicationDisplayVersion=0.1.${{ github.run_number }} \
+            -p:ApplicationVersion=$((200 + ${{ github.run_number }})) -p:ApplicationDisplayVersion=0.2.${{ github.run_number }} \
             -o artifacts
           mkdir -p out
           APK=$(ls artifacts/*-Signed.apk 2>/dev/null | head -1)
           [ -z "$APK" ] && APK=$(ls artifacts/*.apk | head -1)
-          cp "$APK" out/StreakSaver.apk
+          cp "$APK" out/StreakSaver-0.2.${{ github.run_number }}.apk
           ls -la out
 
       - name: Enable KVM
@@ -67,7 +68,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: bash .github/scripts/smoke.sh out/StreakSaver.apk
+          script: bash .github/scripts/smoke.sh out/StreakSaver-0.2.${{ github.run_number }}.apk
 
       - name: Upload logcat
         if: always()
@@ -81,10 +82,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StreakSaver-apk
-          path: out/StreakSaver.apk
+          path: out/StreakSaver-0.2.${{ github.run_number }}.apk
 
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && env.HAS_KEY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v0.1.${{ github.run_number }}" out/StreakSaver.apk --title "Streak Saver 0.1.${{ github.run_number }}" --generate-notes
+        run: gh release create "v0.2.${{ github.run_number }}" out/StreakSaver-0.2.${{ github.run_number }}.apk --title "Streak Saver 0.2.${{ github.run_number }}" --generate-notes

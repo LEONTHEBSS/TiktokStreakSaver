@@ -17,6 +17,68 @@
 				android:resource="@xml/file_paths" />
 		</provider>
 
+		<!-- Must stay above the aliases that target it. Mirrors what [Activity] used to generate. -->
+		<activity
+			android:name="com.jon2g.tiktokstreaksaver.MainActivity"
+			android:theme="@style/App.StartingTheme"
+			android:launchMode="singleTop"
+			android:configChanges="screenSize|orientation|uiMode|screenLayout|smallestScreenSize|density"
+			android:exported="false" />
+
+		<!--
+			Launcher icons (Services/AppIconService.cs). NEVER rename or remove an alias once released:
+			enabled state survives updates, so a user could be left with no launcher entry.
+			The first name is the pre-alias activity name, so existing home screen icons survive the update.
+		-->
+		<activity-alias
+			android:name="crc64c4b8419800b8e0ab.MainActivity"
+			android:targetActivity="com.jon2g.tiktokstreaksaver.MainActivity"
+			android:enabled="true"
+			android:exported="true"
+			android:icon="@mipmap/appicon"
+			android:roundIcon="@mipmap/appicon_round">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias
+			android:name="com.jon2g.tiktokstreaksaver.IconGold"
+			android:targetActivity="com.jon2g.tiktokstreaksaver.MainActivity"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_flame_gold"
+			android:roundIcon="@mipmap/ic_flame_gold">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias
+			android:name="com.jon2g.tiktokstreaksaver.IconAzure"
+			android:targetActivity="com.jon2g.tiktokstreaksaver.MainActivity"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_flame_azure"
+			android:roundIcon="@mipmap/ic_flame_azure">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias
+			android:name="com.jon2g.tiktokstreaksaver.IconSolar"
+			android:targetActivity="com.jon2g.tiktokstreaksaver.MainActivity"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_flame_solar"
+			android:roundIcon="@mipmap/ic_flame_solar">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
 	</application>
 	
 	<!-- Network permissions -->

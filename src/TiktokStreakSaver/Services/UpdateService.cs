@@ -127,19 +127,28 @@ public class UpdateService
             long totalBytes = response.Content.Headers.ContentLength ?? -1;
             long downloadedBytes = 0;
 
-            using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            await using var fileStream = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
-
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            while ((bytesRead = await contentStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+            string partPath = destPath + ".part";
+            using (var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var fileStream = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true))
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                downloadedBytes += bytesRead;
-                if (totalBytes > 0)
-                    progress.Report((double)downloadedBytes / totalBytes);
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                while ((bytesRead = await contentStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+                {
+                    await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                    downloadedBytes += bytesRead;
+                    if (totalBytes > 0)
+                        progress.Report((double)downloadedBytes / totalBytes);
+                }
             }
 
+            if (downloadedBytes == 0 || (totalBytes > 0 && downloadedBytes != totalBytes))
+            {
+                File.Delete(partPath);
+                return null;
+            }
+
+            File.Move(partPath, destPath, overwrite: true);
             return destPath;
         }
         catch (OperationCanceledException)

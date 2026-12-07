@@ -413,3 +413,8 @@ FodyWeavers.xsd
 *.idea/
 .cursor/
 .DS_Store
+
+*.apk
+*.aab
+.env
+out/

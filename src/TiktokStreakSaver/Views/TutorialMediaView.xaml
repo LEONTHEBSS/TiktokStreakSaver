@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:TiktokStreakSaver.Views"
              x:Class="TiktokStreakSaver.Views.TutorialMediaView"
              x:Name="Root">
-    <Border StrokeThickness="1"
-            Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray700}}"
-            StrokeShape="RoundRectangle 16"
-            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}"
-            Padding="0">
+    <Border Style="{StaticResource InputBorder}">
         <Grid>
             <Image x:Name="MediaImage"
                    Aspect="AspectFit"
@@ -22,20 +19,18 @@
                                  Spacing="8"
                                  VerticalOptions="Center"
                                  HorizontalOptions="Center">
-                <Label Text="📱"
-                       FontSize="40"
-                       HorizontalTextAlignment="Center" />
+                <views:IconView Icon="phone" WidthRequest="48" HeightRequest="48" HorizontalOptions="Center"/>
                 <Label x:Name="PlaceholderTitleLabel"
                        Text="Add a screenshot, GIF, or video"
                        FontFamily="InterSemiBold"
                        FontSize="14"
                        HorizontalTextAlignment="Center"
-                       TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}" />
+                       TextColor="{DynamicResource TextPrimary}" />
                 <Label x:Name="PlaceholderHintLabel"
                        FontSize="12"
                        HorizontalTextAlignment="Center"
                        LineBreakMode="WordWrap"
-                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                       TextColor="{DynamicResource TextSecondary}" />
             </VerticalStackLayout>
         </Grid>
     </Border>

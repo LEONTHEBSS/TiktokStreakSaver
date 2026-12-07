@@ -8,7 +8,7 @@ namespace TiktokStreakSaver.Services;
 /// </summary>
 public static class ReminderPolicy
 {
-    public const int DefaultHour = 22;
+    public const int DefaultHour = 23;
     public const int DefaultMinute = 30;
 
     /// <summary>True when the history contains a successful run whose local date equals <paramref name="day"/>.</summary>
