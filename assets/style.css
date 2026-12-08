@@ -302,14 +302,13 @@ body{position:relative}
 .pf-stars .pf-orb{position:absolute;inset:0;animation:pf-spin 7s linear infinite}
 .pf-orb i{position:absolute;top:-6px;left:50%;margin-inline-start:-7px;width:14px;height:14px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 5px #ffe27a)}
 .pf-orb i+i{top:auto;bottom:-6px}
-.pf-fire .pf-ring{background:conic-gradient(#ffe27a,#ff6a1a,#ff2d55,#ff8a1a,#ffe27a);-webkit-mask:radial-gradient(circle,transparent 47px,#000 48px,#000 54px,transparent 55px);mask:radial-gradient(circle,transparent 47px,#000 48px,#000 54px,transparent 55px);animation:pf-spin 3s linear infinite,pf-flick .22s steps(2) infinite alternate}
+.pf-fire .pf-ring{background:conic-gradient(#ffe27a,#ff6a1a,#ff2d55,#ff8a1a,#ffe27a);-webkit-mask:radial-gradient(circle,transparent 47px,#000 48px,#000 54px,transparent 55px);mask:radial-gradient(circle,transparent 47px,#000 48px,#000 54px,transparent 55px);animation:pf-spin 6s linear infinite}
 @keyframes pf-spin{to{transform:rotate(360deg)}}
 @keyframes pf-tw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
 @keyframes pf-breath{0%,100%{opacity:.55;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}
 @keyframes pf-flick{to{filter:drop-shadow(0 0 14px #ff3d00) brightness(1.15)}}
 @media (prefers-reduced-motion:reduce){.pf *{animation:none!important}}
-.pf-arc{position:absolute;inset:0;width:140px;height:140px;z-index:3;opacity:0;filter:drop-shadow(0 0 3px #3aa7ff) drop-shadow(0 0 8px #3aa7ff);animation:pf-strike 2.4s linear infinite}
-@keyframes pf-strike{0%,60%{opacity:0}62%,70%{opacity:1}72%{opacity:.25}74%,90%{opacity:0}92%,97%{opacity:1}100%{opacity:0}}
+.pf-arc{position:absolute;inset:0;width:140px;height:140px;z-index:3;opacity:.9;filter:drop-shadow(0 0 3px #3aa7ff)}
 
 /* promo: video and poster (v3) */
 .promo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;align-items:start}
@@ -317,3 +316,5 @@ body{position:relative}
 .promo-poster{display:flex;flex-direction:column;gap:10px;color:inherit;text-decoration:none}
 .promo-poster span{font-weight:700;text-align:center}
 .promo-poster span span{display:block}
+
+.pf-flame{width:18px;height:18px;display:inline-block;vertical-align:-3px;margin-inline-end:6px}
