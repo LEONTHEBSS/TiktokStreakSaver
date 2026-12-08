@@ -318,3 +318,9 @@ body{position:relative}
 .promo-poster span span{display:block}
 
 .pf-flame{width:18px;height:18px;display:inline-block;vertical-align:-3px;margin-inline-end:6px}
+
+/* phone demo (v3) */
+.phone-demo{margin:0;display:flex;flex-direction:column;gap:10px;align-items:center}
+.phone-demo video{width:min(260px,70vw);aspect-ratio:390/844;border-radius:34px;border:6px solid #1a1530;background:#080612;box-shadow:0 20px 40px -20px #000}
+.phone-demo figcaption{color:#aeacc4;font-size:14px;text-align:center}
+.phone-demo figcaption span{display:block}
