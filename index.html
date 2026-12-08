@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Streak Saver · שומרים על הלהבה</title>
+<meta name="description" content="Streak Saver: אפליקציה לא רשמית ששולחת הודעות בתזמון כדי לשמור על רצפים. Unofficial, not affiliated with TikTok.">
+<meta name="theme-color" content="#080612">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Streak Saver · שומרים על הלהבה">
+<meta property="og:description" content="Streak Saver: אפליקציה לא רשמית ששולחת הודעות בתזמון כדי לשמור על רצפים. Unofficial, not affiliated with TikTok.">
+<!-- After hosting: make og:image / twitter:image absolute (https://your-domain/og.png) and add og:url -->
+<meta property="og:image" content="https://leonthebss.github.io/TiktokStreakSaver/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Streak Saver">
+<meta property="og:locale" content="he_IL">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main"><span lang="he" dir="rtl">דילוג לתוכן</span><span lang="en" dir="ltr">Skip to content</span></a>
+<div class="bg" aria-hidden="true"><i class="rays"></i><i class="floor"></i><div id="sparks"></div></div>
+<header class="top wrap">
+ <a class="brand" href="#main" dir="ltr"><img src="assets/logo.svg" alt="" width="44" height="44"><b>Streak Saver</b></a>
+ <div class="tools">
+  <button type="button" id="motion" aria-pressed="false" hidden><span lang="he" dir="rtl">עצירת תנועה</span><span lang="en" dir="ltr">Pause motion</span></button>
+  <button type="button" id="lang" hidden><span lang="he" dir="rtl"><span lang="en">English</span></span><span lang="en" dir="ltr"><span lang="he">עברית</span></span></button>
+ </div>
+</header>
+<main id="main">
+<section class="hero wrap">
+ <div class="copy">
+  <h1><span lang="he" dir="rtl">שומרים על <em>הלהבה</em></span><span lang="en" dir="ltr">Keep the <em>flame</em> alive</span></h1>
+  <p class="lead"><span lang="he" dir="rtl">Streak Saver שולחת בתזמון את ההודעה שלכם לחברים שבחרתם, כדי שהצד שלכם ברצף לא יישכח.</span><span lang="en" dir="ltr">Streak Saver sends your message to the friends you choose on a schedule, so your side of the streak is not forgotten.</span></p>
+  <div class="actions"><a class="cta" href="#download"><span lang="he" dir="rtl">לאילו מכשירים?</span><span lang="en" dir="ltr">Which devices?</span></a><a class="ghost" href="#how"><span lang="he" dir="rtl">איך זה עובד</span><span lang="en" dir="ltr">How it works</span></a></div>
+  <p class="fine"><span lang="he" dir="rtl">רצף דורש את שני הצדדים. אוטומציה עלולה להפר את תנאי השימוש של TikTok.</span><span lang="en" dir="ltr">A streak needs both sides. Automation may breach TikTok’s terms.</span></p>
+ </div>
+ <figure class="scene">
+  <div class="stage" id="stage" aria-hidden="true"><div class="fit">
+   <div class="phone" id="phone"><div class="screen"><div class="island"></div><div class="in" id="app"></div></div></div>
+   <div id="float"></div>
+  </div></div>
+  <figcaption><span lang="he" dir="rtl">הדמיה להמחשה, לא צילום מסך. השמות והמספרים לדוגמה.</span><span lang="en" dir="ltr">Illustration, not a screenshot. Names and numbers are examples.</span></figcaption>
+ </figure>
+</section>
+<section class="wrap" aria-labelledby="h-f">
+ <h2 id="h-f" class="reveal"><span lang="he" dir="rtl">מה היא עושה</span><span lang="en" dir="ltr">What it does</span></h2>
+ <ul class="feats"><li class="reveal" style="--c:#ff7a1a"><span data-flame="orange"></span><div><h3><span lang="he" dir="rtl">תזמון אוטומטי</span><span lang="en" dir="ltr">Automatic schedule</span></h3><p><span lang="he" dir="rtl">בוחרים מרווח בין שעה ל-23 שעות, והשליחה רצה ברקע גם כשהאפליקציה סגורה.</span><span lang="en" dir="ltr">Pick an interval from 1 to 23 hours. Sending runs in the background, even with the app closed.</span></p></div></li><li class="reveal"><span data-flame="purple"></span><div><h3><span lang="he" dir="rtl">כמה חברים יחד</span><span lang="en" dir="ltr">Several friends at once</span></h3><p><span lang="he" dir="rtl">מוסיפים, עורכים, מייבאים ומייצאים את רשימת הרצפים.</span><span lang="en" dir="ltr">Add, edit, import and export your streak list.</span></p></div></li><li class="reveal"><span data-flame="pink"></span><div><h3><span lang="he" dir="rtl">תזכורת יומית</span><span lang="en" dir="ltr">Daily reminder</span></h3><p><span lang="he" dir="rtl">לא חובה: תזכורת שעה ו-10 דקות לפני השליחה.</span><span lang="en" dir="ltr">Optional: a reminder one hour and 10 minutes before sending.</span></p></div></li><li class="reveal"><span data-flame="cyan"></span><div><h3><span lang="he" dir="rtl">בלי אינטרנט? מנסים שוב</span><span lang="en" dir="ltr">Offline? It retries</span></h3><p><span lang="he" dir="rtl">כשאין חיבור, מקבלים התראה ונקבע ניסיון נוסף בעוד שעה.</span><span lang="en" dir="ltr">No connection means you get notified and a retry is set for one hour later.</span></p></div></li><li class="reveal"><span data-flame="purple"></span><div><h3><span lang="he" dir="rtl">היסטוריית הרצות</span><span lang="en" dir="ltr">Run history</span></h3><p><span lang="he" dir="rtl">רואים מה נשלח, מה נכשל ואת שיעור ההצלחה.</span><span lang="en" dir="ltr">See what was sent, what failed, and the success rate.</span></p></div></li><li class="reveal"><span data-flame="cyan"></span><div><h3><span lang="he" dir="rtl">נשאר אצלכם</span><span lang="en" dir="ltr">Stays with you</span></h3><p><span lang="he" dir="rtl">לפי מדיניות הפרטיות: בלי אנליטיקה, בלי פרסומות ובלי שרתים של המפתחים.</span><span lang="en" dir="ltr">Per the privacy policy: no analytics, no ads, no developer servers.</span></p></div></li></ul>
+</section>
+<section class="wrap" id="how" aria-labelledby="h-h">
+ <h2 id="h-h" class="reveal"><span lang="he" dir="rtl">שלושה צעדים</span><span lang="en" dir="ltr">Three steps</span></h2>
+ <ol class="fuse"><li class="reveal"><h3><span lang="he" dir="rtl">מתחברים</span><span lang="en" dir="ltr">Sign in</span></h3><p><span lang="he" dir="rtl">נכנסים לחשבון בחלון הדפדפן שבתוך האפליקציה.</span><span lang="en" dir="ltr">Log in through the browser window inside the app.</span></p></li><li class="reveal"><h3><span lang="he" dir="rtl">בוחרים חברים</span><span lang="en" dir="ltr">Choose friends</span></h3><p><span lang="he" dir="rtl">מוסיפים שמות משתמש וכותבים הודעה.</span><span lang="en" dir="ltr">Add usernames and write a message.</span></p></li><li class="reveal"><h3><span lang="he" dir="rtl">מפעילים</span><span lang="en" dir="ltr">Switch it on</span></h3><p><span lang="he" dir="rtl">מגדירים מרווח, מאשרים הרשאות, או לוחצים על שליחה עכשיו.</span><span lang="en" dir="ltr">Set the interval and grant permissions, or just tap send now.</span></p></li></ol>
+</section>
+<section class="wrap" id="download" aria-labelledby="h-d">
+ <h2 id="h-d" class="reveal"><span lang="he" dir="rtl">הורדה</span><span lang="en" dir="ltr">Download</span></h2>
+ <div class="android card reveal">
+  <img src="assets/logo.svg" alt="" width="84" height="84">
+  <div><h3 dir="ltr">Android</h3><p><span lang="he" dir="rtl">Android 7.0 ומעלה. הפלטפורמה העיקרית של האפליקציה.</span><span lang="en" dir="ltr">Android 7.0 or newer. The app’s main platform.</span></p></div>
+  <a class="cta" id="android" role="link" aria-disabled="true"><span lang="he" dir="rtl">עוד לא זמין</span><span lang="en" dir="ltr">Not available yet</span></a>
+ </div>
+ <ul class="grid"><li class="card soon reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M10.5 5h3"/></svg><h3 dir="ltr">iPhone</h3><strong><span lang="he" dir="rtl">בקרוב</span><span lang="en" dir="ltr">Coming soon</span></strong><p><span lang="he" dir="rtl">לא יהיה אוטומטי לגמרי: מגבלות של Apple דורשות מכשיר פתוח ואפליקציה בחזית.</span><span lang="en" dir="ltr">Will not be fully automatic: Apple limits require an unlocked phone with the app in front.</span></p></li><li class="card soon reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.500l8-1.200v7.200H3zM13 4l8-1.200v8.700h-8zM3 13h8v7l-8-1.200zM13 13h8v8.200L13 20z"/></svg><h3 dir="ltr">Windows</h3><strong><span lang="he" dir="rtl">בקרוב</span><span lang="en" dir="ltr">Coming soon</span></strong><p><span lang="he" dir="rtl">עדיין אין גרסה להורדה.</span><span lang="en" dir="ltr">No download yet.</span></p></li><li class="card soon reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><h3 dir="ltr">Mac</h3><strong><span lang="he" dir="rtl">בקרוב</span><span lang="en" dir="ltr">Coming soon</span></strong><p><span lang="he" dir="rtl">עדיין אין גרסה להורדה.</span><span lang="en" dir="ltr">No download yet.</span></p></li></ul>
+</section>
+<section class="wrap narrow" aria-labelledby="h-q">
+ <h2 id="h-q" class="reveal"><span lang="he" dir="rtl">חשוב לדעת</span><span lang="en" dir="ltr">Good to know</span></h2>
+ <details class="reveal" open><summary><span lang="he" dir="rtl">הרצף יישמר רק בזכות האפליקציה?</span><span lang="en" dir="ltr">Will the app alone keep my streak?</span></summary><p><span lang="he" dir="rtl">לא. רצף דורש את שני הצדדים: גם החבר או החברה צריכים לשלוח. האפליקציה מטפלת רק בצד שלכם, וגם הוא עלול להיכשל.</span><span lang="en" dir="ltr">No. A streak needs both sides: your friend has to send too. The app only handles your side, and even that can fail.</span></p></details>
+ <details class="reveal" open><summary><span lang="he" dir="rtl">זה מאושר על ידי TikTok?</span><span lang="en" dir="ltr">Is this approved by TikTok?</span></summary><p><span lang="he" dir="rtl">לא. זהו כלי לא רשמי שאינו קשור ל-TikTok. אוטומציה עלולה להפר את תנאי השימוש שלה, והחשבון עלול להיות מוגבל או חסום. השימוש על אחריותכם.</span><span lang="en" dir="ltr">No. It is unofficial and not affiliated with TikTok. Automation may breach its terms, and your account could be restricted or banned. Use at your own risk.</span></p></details>
+ <details class="reveal"><summary><span lang="he" dir="rtl">איך מתקינים באנדרואיד?</span><span lang="en" dir="ltr">How do I install on Android?</span></summary><p><span lang="he" dir="rtl">כשתתפרסם גרסה: מורידים את קובץ ה-APK מ-GitHub ומאשרים התקנה ממקור לא מוכר. נדרש Android 7.0 ומעלה.</span><span lang="en" dir="ltr">Once a release is out: download the APK from GitHub and allow installing from unknown sources. Requires Android 7.0 or newer.</span></p></details>
+</section>
+</main>
+<footer class="wrap">
+ <p><span lang="he" dir="rtl">Streak Saver הוא כלי לא רשמי. אינו קשור ל-TikTok או ל-ByteDance, ואינו מאושר או ממומן על ידן.</span><span lang="en" dir="ltr">Streak Saver is an unofficial tool. It is not affiliated with, endorsed or sponsored by TikTok or ByteDance.</span></p>
+ <p><a href="https://github.com/LEONTHEBSS/TiktokStreakSaver"><span lang="he" dir="rtl">קוד המקור ב-GitHub (רישיון MIT)</span><span lang="en" dir="ltr">Source on GitHub (MIT license)</span></a></p>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
