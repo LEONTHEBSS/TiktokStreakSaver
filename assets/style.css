@@ -284,3 +284,29 @@ body{position:relative}
 .born .f{animation:bob 5s ease-in-out infinite alternate}
 .still .fx{display:none}
 @media (prefers-reduced-motion:reduce){.fx{display:none}}
+
+/* profile frames section (v3 test) */
+.pf-grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;padding:0}
+.pf-card{background:#140f24;border:1px solid #2b2645;border-radius:20px;padding:18px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.pf-card p{font-size:14px;font-weight:700}
+.pf-card p span{display:block}
+.pf-stage{position:relative;width:140px;height:140px;display:grid;place-items:center}
+.pf-av{position:relative;z-index:2;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#d8cdf5 0 21%,transparent 22%),radial-gradient(circle at 50% 98%,#d8cdf5 0 36%,transparent 37%),linear-gradient(160deg,#4b3d7a,#241d3f)}
+.pf-ring{position:absolute;inset:0;border-radius:50%;z-index:1}
+.pf-gold .pf-ring{background:conic-gradient(#8a5a00,#ffe27a,#b8800a,#fff3b0,#8a5a00);-webkit-mask:radial-gradient(circle,transparent 46px,#000 47px,#000 52px,transparent 53px);mask:radial-gradient(circle,transparent 46px,#000 47px,#000 52px,transparent 53px);animation:pf-spin 6s linear infinite}
+.pf-spark{position:absolute;inset:0;animation:pf-spin 3.2s linear infinite}
+.pf-spark i{position:absolute;top:-3px;left:50%;width:7px;height:7px;margin-inline-start:-3.5px;border-radius:50%;background:#fff6c4;box-shadow:0 0 10px #ffd75e;animation:pf-tw 1.6s ease-in-out infinite}
+.pf-spark i+i{top:auto;bottom:-3px;animation-delay:.8s}
+.pf-halo .pf-ring{background:radial-gradient(circle,transparent 48%,#fff 52%,#b8e8ff88 60%,transparent 72%);animation:pf-breath 2.8s ease-in-out infinite}
+.pf-bolt .pf-ring{box-shadow:0 0 0 2px #6fd8ff44,0 0 22px #3aa7ff}
+.pf-stars .pf-orb{position:absolute;inset:0;animation:pf-spin 7s linear infinite}
+.pf-orb i{position:absolute;top:-6px;left:50%;margin-inline-start:-7px;width:14px;height:14px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 5px #ffe27a)}
+.pf-orb i+i{top:auto;bottom:-6px}
+.pf-fire .pf-ring{background:conic-gradient(#ffe27a,#ff6a1a,#ff2d55,#ff8a1a,#ffe27a);-webkit-mask:radial-gradient(circle,transparent 47px,#000 48px,#000 54px,transparent 55px);mask:radial-gradient(circle,transparent 47px,#000 48px,#000 54px,transparent 55px);animation:pf-spin 3s linear infinite,pf-flick .22s steps(2) infinite alternate}
+@keyframes pf-spin{to{transform:rotate(360deg)}}
+@keyframes pf-tw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes pf-breath{0%,100%{opacity:.55;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes pf-flick{to{filter:drop-shadow(0 0 14px #ff3d00) brightness(1.15)}}
+@media (prefers-reduced-motion:reduce){.pf *{animation:none!important}}
+.pf-arc{position:absolute;inset:0;width:140px;height:140px;z-index:3;opacity:0;filter:drop-shadow(0 0 3px #3aa7ff) drop-shadow(0 0 8px #3aa7ff);animation:pf-strike 2.4s linear infinite}
+@keyframes pf-strike{0%,60%{opacity:0}62%,70%{opacity:1}72%{opacity:.25}74%,90%{opacity:0}92%,97%{opacity:1}100%{opacity:0}}
