@@ -25,7 +25,8 @@
 </head>
 <body>
 <a class="skip" href="#main"><span lang="he" dir="rtl">דילוג לתוכן</span><span lang="en" dir="ltr">Skip to content</span></a>
-<div class="bg" aria-hidden="true"><i class="rays"></i><i class="floor"></i><div id="sparks"></div></div>
+<div class="bg" aria-hidden="true"><i class="rays"></i><i class="floor"></i></div>
+<canvas id="embers" aria-hidden="true"></canvas>
 <header class="top wrap">
  <a class="brand" href="#main" dir="ltr"><img src="assets/logo.svg" alt="" width="44" height="44"><b>Streak Saver</b></a>
  <div class="tools">
@@ -42,16 +43,32 @@
   <p class="fine"><span lang="he" dir="rtl">רצף דורש את שני הצדדים. אוטומציה עלולה להפר את תנאי השימוש של TikTok.</span><span lang="en" dir="ltr">A streak needs both sides. Automation may breach TikTok’s terms.</span></p>
  </div>
  <figure class="scene">
-  <div class="stage" id="stage" aria-hidden="true"><div class="fit">
-   <div class="phone" id="phone"><div class="screen"><div class="island"></div><div class="in" id="app"></div></div></div>
+  <div class="stage" id="stage" aria-hidden="true"><div class="fit"><i class="ground"></i>
+   <div class="rig"><div class="phone" id="phone"><i class="btn b1"></i><i class="btn b2"></i><i class="btn b3"></i><i class="btn b4"></i><div class="screen"><div class="island"></div><div class="in" id="app"></div><i class="glass"></i></div></div></div>
    <div id="float"></div>
   </div></div>
+  <div class="tabs" id="tabs" role="group" aria-label="Screens"><button type="button" aria-pressed="true"><span lang="he" dir="rtl">ראשי</span><span lang="en" dir="ltr">Lobby</span></button><button type="button" aria-pressed="false"><span lang="he" dir="rtl">חברים</span><span lang="en" dir="ltr">Friends</span></button><button type="button" aria-pressed="false"><span lang="he" dir="rtl">הישגים</span><span lang="en" dir="ltr">Achievements</span></button></div>
   <figcaption><span lang="he" dir="rtl">הדמיה להמחשה, לא צילום מסך. השמות והמספרים לדוגמה.</span><span lang="en" dir="ltr">Illustration, not a screenshot. Names and numbers are examples.</span></figcaption>
  </figure>
 </section>
 <section class="wrap" aria-labelledby="h-f">
  <h2 id="h-f" class="reveal"><span lang="he" dir="rtl">מה היא עושה</span><span lang="en" dir="ltr">What it does</span></h2>
- <ul class="feats"><li class="reveal" style="--c:#ff7a1a"><span data-flame="orange"></span><div><h3><span lang="he" dir="rtl">תזמון אוטומטי</span><span lang="en" dir="ltr">Automatic schedule</span></h3><p><span lang="he" dir="rtl">בוחרים מרווח בין שעה ל-23 שעות, והשליחה רצה ברקע גם כשהאפליקציה סגורה.</span><span lang="en" dir="ltr">Pick an interval from 1 to 23 hours. Sending runs in the background, even with the app closed.</span></p></div></li><li class="reveal"><span data-flame="purple"></span><div><h3><span lang="he" dir="rtl">כמה חברים יחד</span><span lang="en" dir="ltr">Several friends at once</span></h3><p><span lang="he" dir="rtl">מוסיפים, עורכים, מייבאים ומייצאים את רשימת הרצפים.</span><span lang="en" dir="ltr">Add, edit, import and export your streak list.</span></p></div></li><li class="reveal"><span data-flame="pink"></span><div><h3><span lang="he" dir="rtl">תזכורת יומית</span><span lang="en" dir="ltr">Daily reminder</span></h3><p><span lang="he" dir="rtl">לא חובה: תזכורת שעה ו-10 דקות לפני השליחה.</span><span lang="en" dir="ltr">Optional: a reminder one hour and 10 minutes before sending.</span></p></div></li><li class="reveal"><span data-flame="cyan"></span><div><h3><span lang="he" dir="rtl">בלי אינטרנט? מנסים שוב</span><span lang="en" dir="ltr">Offline? It retries</span></h3><p><span lang="he" dir="rtl">כשאין חיבור, מקבלים התראה ונקבע ניסיון נוסף בעוד שעה.</span><span lang="en" dir="ltr">No connection means you get notified and a retry is set for one hour later.</span></p></div></li><li class="reveal"><span data-flame="purple"></span><div><h3><span lang="he" dir="rtl">היסטוריית הרצות</span><span lang="en" dir="ltr">Run history</span></h3><p><span lang="he" dir="rtl">רואים מה נשלח, מה נכשל ואת שיעור ההצלחה.</span><span lang="en" dir="ltr">See what was sent, what failed, and the success rate.</span></p></div></li><li class="reveal"><span data-flame="cyan"></span><div><h3><span lang="he" dir="rtl">נשאר אצלכם</span><span lang="en" dir="ltr">Stays with you</span></h3><p><span lang="he" dir="rtl">לפי מדיניות הפרטיות: בלי אנליטיקה, בלי פרסומות ובלי שרתים של המפתחים.</span><span lang="en" dir="ltr">Per the privacy policy: no analytics, no ads, no developer servers.</span></p></div></li></ul>
+ <ul class="bento">
+ <li class="tile t-sched ignite" data-tone="orange"><div class="body"><div class="dial" aria-hidden="true"><i style="--a:0deg;--d:0"></i><i style="--a:15deg;--d:1"></i><i style="--a:30deg;--d:2"></i><i style="--a:45deg;--d:3"></i><i style="--a:60deg;--d:4"></i><i style="--a:75deg;--d:5"></i><i style="--a:90deg;--d:6"></i><i style="--a:105deg;--d:7"></i><i style="--a:120deg;--d:8"></i><i style="--a:135deg;--d:9"></i><i style="--a:150deg;--d:10"></i><i style="--a:165deg;--d:11"></i><i style="--a:180deg;--d:12"></i><i style="--a:195deg;--d:13"></i><i style="--a:210deg;--d:14"></i><i style="--a:225deg;--d:15"></i><i style="--a:240deg;--d:16"></i><i style="--a:255deg;--d:17"></i><i style="--a:270deg;--d:18"></i><i style="--a:285deg;--d:19"></i><i style="--a:300deg;--d:20"></i><i style="--a:315deg;--d:21"></i><i style="--a:330deg;--d:22"></i><i style="--a:345deg;--d:23"></i><span data-flame="orange" data-size="92"></span></div><h3><span lang="he" dir="rtl">תזמון אוטומטי</span><span lang="en" dir="ltr">Automatic schedule</span></h3><p><span lang="he" dir="rtl">בוחרים מרווח בין שעה ל-23 שעות, והשליחה רצה ברקע גם כשהאפליקציה סגורה.</span><span lang="en" dir="ltr">Pick an interval from 1 to 23 hours. Sending runs in the background, even with the app closed.</span></p></div></li>
+ <li class="tile t-friends ignite" data-tone="purple"><div class="body"><div class="stack" aria-hidden="true"><i><span lang="he" dir="rtl">א</span><span lang="en" dir="ltr">A</span></i><i><span lang="he" dir="rtl">ב</span><span lang="en" dir="ltr">B</span></i><i><span lang="he" dir="rtl">ג</span><span lang="en" dir="ltr">C</span></i><i><span lang="he" dir="rtl">ד</span><span lang="en" dir="ltr">D</span></i><i>+</i></div><h3><span lang="he" dir="rtl">כמה חברים יחד</span><span lang="en" dir="ltr">Several friends at once</span></h3><p><span lang="he" dir="rtl">מוסיפים, עורכים, מייבאים ומייצאים את רשימת הרצפים.</span><span lang="en" dir="ltr">Add, edit, import and export your streak list.</span></p></div></li>
+ <li class="tile t-remind ignite" data-tone="pink"><div class="body"><div class="times" aria-hidden="true" dir="ltr"><b>21:50</b><s></s><b>23:00</b></div><h3><span lang="he" dir="rtl">תזכורת יומית</span><span lang="en" dir="ltr">Daily reminder</span></h3><p><span lang="he" dir="rtl">לא חובה: תזכורת שעה ו-10 דקות לפני השליחה.</span><span lang="en" dir="ltr">Optional: a reminder one hour and 10 minutes before sending.</span></p></div></li>
+ <li class="tile t-offline ignite" data-tone="cyan"><div class="body"><div class="retry" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M39 24a15 15 0 1 1-5-11.200"/><path d="M35 5v9h-9"/></svg></div><h3><span lang="he" dir="rtl">בלי אינטרנט? מנסים שוב</span><span lang="en" dir="ltr">Offline? It retries</span></h3><p><span lang="he" dir="rtl">כשאין חיבור, מקבלים התראה ונקבע ניסיון נוסף בעוד שעה.</span><span lang="en" dir="ltr">No connection means you get notified and a retry is set for one hour later.</span></p></div></li>
+ <li class="tile t-history ignite" data-tone="purple"><div class="body"><div class="bars" aria-hidden="true" dir="ltr"><i style="--h:48%;--d:0"></i><i style="--h:70%;--d:1"></i><i style="--h:56%;--d:2"></i><i style="--h:92%;--d:3"></i><i style="--h:22%;--d:4" class="miss"></i><i style="--h:78%;--d:5"></i><i style="--h:100%;--d:6"></i></div><h3><span lang="he" dir="rtl">היסטוריית הרצות</span><span lang="en" dir="ltr">Run history</span></h3><p><span lang="he" dir="rtl">רואים מה נשלח, מה נכשל ואת שיעור ההצלחה.</span><span lang="en" dir="ltr">See what was sent, what failed, and the success rate.</span></p></div></li>
+ <li class="tile t-private ignite" data-tone="cyan"><div class="body"><span class="home" aria-hidden="true" data-flame="cyan" data-size="64"></span><h3><span lang="he" dir="rtl">נשאר אצלכם</span><span lang="en" dir="ltr">Stays with you</span></h3><p><span lang="he" dir="rtl">לפי מדיניות הפרטיות: בלי אנליטיקה, בלי פרסומות ובלי שרתים של המפתחים.</span><span lang="en" dir="ltr">Per the privacy policy: no analytics, no ads, no developer servers.</span></p></div></li>
+ </ul>
+</section>
+<section class="wrap colors" aria-labelledby="h-c">
+ <div class="big-flame reveal" aria-hidden="true"><i class="halo"></i><div id="tierflame"></div></div>
+ <div class="pick reveal">
+  <h2 id="h-c"><span lang="he" dir="rtl">הלהבה משנה צבע</span><span lang="en" dir="ltr">The flame changes colour</span></h2>
+  <p><span lang="he" dir="rtl">ככל שהרצף באפליקציה ארוך יותר, הלהבה בה מקבלת צבע חדש. בוחרים צבע כדי לראות אותו.</span><span lang="en" dir="ltr">The longer your streak in the app, the flame there takes on a new colour. Pick one to see it.</span></p>
+  <div class="tiers" id="tiers"></div>
+ </div>
 </section>
 <section class="wrap" id="how" aria-labelledby="h-h">
  <h2 id="h-h" class="reveal"><span lang="he" dir="rtl">שלושה צעדים</span><span lang="en" dir="ltr">Three steps</span></h2>
@@ -78,5 +95,6 @@
  <p><a href="https://github.com/LEONTHEBSS/TiktokStreakSaver"><span lang="he" dir="rtl">קוד המקור ב-GitHub (רישיון MIT)</span><span lang="en" dir="ltr">Source on GitHub (MIT license)</span></a></p>
 </footer>
 <script src="assets/app.js"></script>
+<script src="assets/fire.js"></script>
 </body>
 </html>
