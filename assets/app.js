@@ -1,6 +1,6 @@
 // Flip to true once a GitHub release with an APK exists.
 const ANDROID_RELEASED = true;
-const ANDROID_URL = 'https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/download/v0.1.104/StreakSaver-0.1.104.apk';
+const ANDROID_URL = 'https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/download/v0.1.108/StreakSaver-0.1.108.apk';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
