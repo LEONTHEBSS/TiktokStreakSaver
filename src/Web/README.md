@@ -1,12 +1,12 @@
 # Streak Saver — Web showcase
 
 Single-page Vue 3 + TypeScript + Tailwind CSS marketing site that lives at
-[https://jon2g.github.io/TiktokStreakSaver/](https://jon2g.github.io/TiktokStreakSaver/).
+[https://leonthebss.github.io/TiktokStreakSaver/](https://leonthebss.github.io/TiktokStreakSaver/).
 
 The hero CTA links directly to the latest signed APK:
 
 ```
-https://github.com/Jon2G/TiktokStreakSaver/releases/latest/download/StreakSaver.apk
+https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/latest/download/StreakSaver.apk
 ```
 
 That stable filename is produced by the Android release workflow
