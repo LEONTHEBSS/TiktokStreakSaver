@@ -96,7 +96,10 @@ jobs:
           if [ "$(uname -m)" = "arm64" ]; then RID=iossimulator-arm64; else RID=iossimulator-x64; fi
           echo "SIM_RID=$RID" >> "$GITHUB_ENV"
           dotnet build src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-ios -c Debug \
-            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=$RID -p:SkipIosNativeBuild=true
+            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=$RID -p:SkipIosNativeBuild=true \
+            -p:CodesignEntitlements=
+          # No entitlements: the App Group needs a provisioning profile, and a free Apple ID has none either,
+          # so this also matches how the app runs when sideloaded with a free account.
 
       - name: Launch in Simulator and take screenshots
         run: |
