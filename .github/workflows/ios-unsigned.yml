@@ -10,6 +10,10 @@ on:
         description: Build the send engine (StreakEngine) and Shortcuts actions
         type: boolean
         default: true
+      runner:
+        description: macOS runner label (macos-15-intel, macos-15, macos-latest)
+        type: string
+        default: macos-15-intel
   push:
     branches: [claude/ios-build]
 
@@ -24,7 +28,7 @@ env:
 jobs:
   ipa:
     name: Device IPA (unsigned)
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
       - run: cp global.ci.json global.json
@@ -71,7 +75,7 @@ jobs:
 
   simulator:
     name: Simulator smoke test
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
       - run: cp global.ci.json global.json
@@ -89,13 +93,15 @@ jobs:
 
       - name: Build app for Simulator
         run: |
+          if [ "$(uname -m)" = "arm64" ]; then RID=iossimulator-arm64; else RID=iossimulator-x64; fi
+          echo "SIM_RID=$RID" >> "$GITHUB_ENV"
           dotnet build src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-ios -c Debug \
-            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:SkipIosNativeBuild=true
+            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=$RID -p:SkipIosNativeBuild=true
 
       - name: Launch in Simulator and take screenshots
         run: |
           set -x
-          APP=$(find src/TiktokStreakSaver/bin/Debug/net9.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' | head -n 1)
+          APP=$(find src/TiktokStreakSaver/bin/Debug/net9.0-ios/$SIM_RID -maxdepth 1 -name '*.app' | head -n 1)
           test -n "$APP"
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
           EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
