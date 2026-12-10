@@ -60,7 +60,58 @@ public class UpdateService
         HttpClient.Timeout = TimeSpan.FromSeconds(10);
     }
 
+    /// <summary>
+    /// Finds the latest release without the GitHub API (its unauthenticated rate limit
+    /// returns 403 quickly): the public "latest" page redirects to /releases/tag/vX.Y.Z,
+    /// and the APK is named StreakSaver-X.Y.Z.apk by the release workflow.
+    /// Falls back to the API if the redirect cannot be read.
+    /// </summary>
     public async Task<UpdateInfo?> CheckForUpdatesAsync()
+    {
+        try
+        {
+            using var noRedirect = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+            {
+                Timeout = TimeSpan.FromSeconds(10)
+            };
+            noRedirect.DefaultRequestHeaders.Add("User-Agent", "TiktokStreakSaver/1.0");
+
+            string latestPage = $"https://github.com/{RepoOwner}/{RepoName}/releases/latest";
+            using var response = await noRedirect.GetAsync(latestPage);
+            var location = response.Headers.Location?.ToString();
+            var match = location == null ? null : System.Text.RegularExpressions.Regex.Match(location, @"/releases/tag/(v?[\d.]+)$");
+            if (match == null || !match.Success)
+                return await CheckViaApiAsync();
+
+            string tag = match.Groups[1].Value;
+            string remoteVersionStr = tag.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? tag.Substring(1) : tag;
+
+            if (!Version.TryParse(remoteVersionStr, out var remoteVersion) ||
+                !Version.TryParse(AppInfo.Current.VersionString, out var localVersion))
+                return null;
+
+            string apkUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/{tag}/StreakSaver-{remoteVersionStr}.apk";
+            return new UpdateInfo
+            {
+#if IOS
+                HasUpdate = false,
+#else
+                HasUpdate = remoteVersion > localVersion,
+#endif
+                LatestVersion = remoteVersionStr,
+                Changelog = null,
+                ReleaseUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/tag/{tag}",
+                ApkDownloadUrl = apkUrl,
+                IpaDownloadUrl = null
+            };
+        }
+        catch
+        {
+            return await CheckViaApiAsync();
+        }
+    }
+
+    private async Task<UpdateInfo?> CheckViaApiAsync()
     {
         try
         {
@@ -127,19 +178,28 @@ public class UpdateService
             long totalBytes = response.Content.Headers.ContentLength ?? -1;
             long downloadedBytes = 0;
 
-            using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            await using var fileStream = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
-
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            while ((bytesRead = await contentStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+            string partPath = destPath + ".part";
+            using (var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var fileStream = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true))
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                downloadedBytes += bytesRead;
-                if (totalBytes > 0)
-                    progress.Report((double)downloadedBytes / totalBytes);
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                while ((bytesRead = await contentStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+                {
+                    await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                    downloadedBytes += bytesRead;
+                    if (totalBytes > 0)
+                        progress.Report((double)downloadedBytes / totalBytes);
+                }
             }
 
+            if (downloadedBytes == 0 || (totalBytes > 0 && downloadedBytes != totalBytes))
+            {
+                File.Delete(partPath);
+                return null;
+            }
+
+            File.Move(partPath, destPath, overwrite: true);
             return destPath;
         }
         catch (OperationCanceledException)

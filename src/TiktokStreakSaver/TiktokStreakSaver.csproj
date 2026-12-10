@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFrameworks>net9.0-android;net9.0-ios</TargetFrameworks>
@@ -17,8 +17,8 @@
 		<ApplicationId>com.jon2g.tiktokstreaksaver</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>0.0.5</ApplicationDisplayVersion>
-		<ApplicationVersion>5</ApplicationVersion>
+		<ApplicationDisplayVersion>0.1.111</ApplicationDisplayVersion>
+		<ApplicationVersion>111</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -49,6 +49,11 @@
 		<RepoRootDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</RepoRootDir>
 	</PropertyGroup>
 
+	<!-- Without this a sideloaded Debug APK has no managed assemblies (Fast Deployment) and closes on launch. -->
+	<PropertyGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Debug'">
+		<EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+	</PropertyGroup>
+
 	<!-- Android Release Signing Configuration -->
 	<PropertyGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Release'">
 		<AndroidKeyStore>true</AndroidKeyStore>
@@ -57,15 +62,20 @@
 		<AndroidSigningKeyPass>$(ANDROID_SIGNING_PASSWORD)</AndroidSigningKeyPass>
 		<AndroidSigningStorePass>$(ANDROID_SIGNING_PASSWORD)</AndroidSigningStorePass>
 		<AndroidPackageFormat>apk</AndroidPackageFormat>
-		<AndroidLinkTool>r8</AndroidLinkTool>
+		<!-- No R8: it stripped MAUI Java classes (ClassNotFoundException on launch). -->
+		<AndroidLinkTool></AndroidLinkTool>
+		<!-- ILLink crashed (IL1012) on this project; ship untrimmed. -->
+		<PublishTrimmed>false</PublishTrimmed>
+		<AndroidLinkMode>None</AndroidLinkMode>
+		<RunAOTCompilation>false</RunAOTCompilation>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<!-- App icon: Android adaptive (background layer + foreground). ForegroundScale keeps the flame inside the safe zone. -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#FE2C55" ForegroundScale="0.65" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.png" Color="#0B0B10" ForegroundScale="0.65" />
 
 		<!-- Splash image (background color is theme-aware via Platforms/Android/Resources/values*/colors.xml maui_splash_color). -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#FE2C55" BaseSize="256,256" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B0B10" BaseSize="256,256" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />

@@ -14,8 +14,7 @@ public class SuccessRateDrawable : IDrawable
     public string SubText { get; set; } = "";
 
     private static readonly Color TrackLight = Color.FromArgb("#E5E7EB");
-    private static readonly Color TrackDark = Color.FromArgb("#2E3036");
-    private static readonly Color ArcColor = Color.FromArgb("#22C55E");
+    private static readonly Color TrackDark = Color.FromArgb("#262633");
     private static readonly Color TextLight = Color.FromArgb("#141517");
     private static readonly Color TextDark = Color.FromArgb("#FFFFFF");
 
@@ -35,7 +34,7 @@ public class SuccessRateDrawable : IDrawable
 
         if (SuccessRate > 0.005f)
         {
-            canvas.StrokeColor = ArcColor;
+            canvas.StrokeColor = Services.ThemeService.Accent;
             canvas.StrokeSize = stroke;
             canvas.StrokeLineCap = LineCap.Round;
 
@@ -67,7 +66,7 @@ public class SuccessRateDrawable : IDrawable
         if (!string.IsNullOrEmpty(SubText))
         {
             canvas.FontSize = 10;
-            canvas.FontColor = Color.FromArgb("#8B8F96");
+            canvas.FontColor = Color.FromArgb("#A6A7B5");
             canvas.DrawString(SubText, 0, textY + 10, dirtyRect.Width, 20,
                 HorizontalAlignment.Center, VerticalAlignment.Center);
         }

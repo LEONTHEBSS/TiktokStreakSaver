@@ -6,7 +6,7 @@
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
              NavigationPage.HasNavigationBar="False"
-             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource OffBlack}}">
+             BackgroundColor="{DynamicResource AppBackground}">
 
     <Grid RowDefinitions="*, Auto">
 
@@ -18,10 +18,9 @@
                            Style="{StaticResource PageTitleLabel}"
                            HorizontalOptions="Start"/>
                     <Label Text="What this app does and doesn't do with your data"
-                           FontFamily="InterRegular"
-                           FontSize="13"
-                           TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
+                           Style="{StaticResource PageSubtitleLabel}"
                            HorizontalOptions="Start"/>
+                        <BoxView Style="{StaticResource TitleAccent}"/>
                     <Label x:Name="EffectiveDateLabel"
                            Text="Effective date: June 9, 2026"
                            Style="{StaticResource ControlSubLabel}"
@@ -81,7 +80,7 @@
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="2. GitHub (api.github.com, github.com, and release-asset URLs)"
                                        Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="For the in-app 'Check for updates' feature. The app calls the public GitHub Releases API for repo Jon2G/TiktokStreakSaver and downloads APK files from release assets. The only header sent is 'User-Agent: TiktokStreakSaver/1.0'. No account, device, or personal identifiers are sent."
+                                <Label Text="For the in-app 'Check for updates' feature. The app calls the public GitHub Releases API for repo LEONTHEBSS/TiktokStreakSaver and downloads APK files from release assets. The only header sent is 'User-Agent: TiktokStreakSaver/1.0'. No account, device, or personal identifiers are sent."
                                        Style="{StaticResource ValueLabel}"
                                        LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
@@ -182,17 +181,14 @@
                         <Label Text="This app is maintained on GitHub. To report a privacy concern, open an issue on the project's GitHub Issues page."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
-                        <Button x:Name="ContactGitHubButton"
+                        <Button Style="{StaticResource SecondaryButton}" x:Name="ContactGitHubButton"
                                 Text="Open GitHub Issues"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                                TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                                CornerRadius="14"
                                 HeightRequest="44"
                                 Clicked="OnContactGitHubClicked"/>
                     </VerticalStackLayout>
                 </Border>
 
-                <BoxView HeightRequest="32" BackgroundColor="Transparent"/>
+                <BoxView Style="{StaticResource Spacer}" HeightRequest="32"/>
 
             </VerticalStackLayout>
         </ScrollView>
@@ -200,15 +196,11 @@
         <Border Grid.Row="1" Style="{StaticResource BottomActionBorder}">
             <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
                 <Button Text="Back"
-                        Style="{StaticResource TextButton}"
+                        Style="{StaticResource TextButton}" TextColor="{DynamicResource TextSecondary}"
                         HeightRequest="44"
                         Clicked="OnBackClicked"/>
-                <Button Grid.Column="1"
+                <Button Style="{StaticResource PrimaryButton}" Grid.Column="1"
                         Text="View on GitHub"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                        TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
-                        FontFamily="InterSemiBold"
-                        CornerRadius="14"
                         HeightRequest="44"
                         Clicked="OnViewOnGitHubClicked"/>
             </Grid>

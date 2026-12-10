@@ -17,6 +17,15 @@ public static class TikTokWebViewHelper
         public bool IsValidUrl { get; set; }
     }
 
+    /// <summary>True for an https URL on tiktok.com or one of its subdomains.</summary>
+    public static bool IsTikTokHttpsUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsHttpsHostOf(uri, "tiktok.com");
+
+    public static bool IsHttpsHostOf(Uri uri, string domain) =>
+        uri.Scheme == Uri.UriSchemeHttps &&
+        (uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+         uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Stop loading and release the login WebView so TikTok video/audio does not continue in the background.</summary>
     public static void TearDownLoginWebView(WebView webView)
     {
@@ -27,7 +36,6 @@ public static class TikTokWebViewHelper
             {
                 awv.StopLoading();
                 awv.OnPause();
-                awv.PauseTimers();
                 awv.LoadUrl("about:blank");
             }
             webView.Source = null;
@@ -88,6 +96,47 @@ public static class TikTokWebViewHelper
 
     public static void FlushCookies() => Android.Webkit.CookieManager.Instance?.Flush();
 
+    private static bool HasNamedValue(string cookies, string name) =>
+        cookies.Split(';').Select(c => c.Trim()).Any(c => c.StartsWith(name + "=", StringComparison.Ordinal) && c.Length > name.Length + 1);
+
+    /// <summary>
+    /// Asks TikTok whether the cookies belong to a signed-in account.
+    /// true = account confirmed, false = TikTok rejected the session, null = could not tell (network/format).
+    /// </summary>
+    public static async Task<bool?> VerifySessionAsync(SessionService session)
+    {
+        try
+        {
+            var cookie = Android.Webkit.CookieManager.Instance?.GetCookie("https://www.tiktok.com") ?? "";
+            using var http = new HttpClient(new HttpClientHandler { UseCookies = false }) { Timeout = TimeSpan.FromSeconds(8) };
+            using var req = new HttpRequestMessage(HttpMethod.Get,
+                "https://www.tiktok.com/passport/web/account/info/?aid=1459&app_language=en&app_name=tiktok_web&device_platform=web_pc");
+            req.Headers.TryAddWithoutValidation("Cookie", cookie);
+            req.Headers.TryAddWithoutValidation("User-Agent", AppConstants.DesktopChromeUserAgent);
+            req.Headers.TryAddWithoutValidation("Referer", "https://www.tiktok.com/");
+            using var res = await http.SendAsync(req);
+            using var doc = System.Text.Json.JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+            var root = doc.RootElement;
+            if (root.TryGetProperty("data", out var data) && data.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var key in new[] { "user_id_str", "user_id" })
+                    if (data.TryGetProperty(key, out var id) && id.ToString() is { Length: > 0 } s && s != "0")
+                    {
+                        if (data.TryGetProperty("username", out var u) && u.GetString() is { Length: > 0 } handle)
+                            session.SetDisplayName("@" + handle.TrimStart('@'));
+                        return true;
+                    }
+            }
+            if (root.TryGetProperty("message", out var m) && m.GetString() == "error") return false;
+            return null;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"VerifySession: {ex.Message}");
+            return null;
+        }
+    }
+
     public static bool HasValidSessionCookie()
     {
         try
@@ -98,7 +147,7 @@ public static class TikTokWebViewHelper
             string cookies1 = cookieManager.GetCookie("https://www.tiktok.com") ?? string.Empty;
             string cookies2 = cookieManager.GetCookie("https://tiktok.com") ?? string.Empty;
 
-            return cookies1.Contains("sessionid=") || cookies2.Contains("sessionid=");
+            return HasNamedValue(cookies1, "sessionid") || HasNamedValue(cookies2, "sessionid");
         }
         catch (Exception ex)
         {
@@ -169,6 +218,7 @@ public static class TikTokWebViewHelper
         }
 
         if (urlLower.Contains("tiktok.com/messages") ||
+            urlLower.Contains("tiktok.com/business-suite") ||
             urlLower.Contains("tiktok.com/foryou") ||
             urlLower.Contains("tiktok.com/@"))
         {

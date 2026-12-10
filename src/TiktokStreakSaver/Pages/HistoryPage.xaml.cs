@@ -11,6 +11,9 @@ public partial class HistoryPage : ContentPage
     private readonly SettingsService _settingsService;
     private readonly SuccessRateDrawable _chartDrawable;
     private bool _isExportingLogs = false;
+    private readonly BarChartDrawable _weekDrawable = new();
+    private readonly HeatmapDrawable _heatmapDrawable = new();
+    private readonly FxTimer _growTimer;
 
     public HistoryPage()
     {
@@ -18,6 +21,9 @@ public partial class HistoryPage : ContentPage
         _settingsService = new SettingsService();
         _chartDrawable = new SuccessRateDrawable();
         SuccessChartView.Drawable = _chartDrawable;
+        WeekChartView.Drawable = _weekDrawable;
+        HeatmapView.Drawable = _heatmapDrawable;
+        _growTimer = new FxTimer(this, 33, GrowBars);
     }
 
     private Color GetThemeColor(string key, string fallbackHex = "#92979E")
@@ -30,14 +36,47 @@ public partial class HistoryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
-
+        _weekDrawable.Grow = ThemeService.EffectsEnabled ? 0f : 1f;
         LoadStats();
         LoadHistory();
+        if (_weekDrawable.Grow < 1f) _growTimer.Start();
+
+        await Motion.StaggerAsync(ContentStack);
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _growTimer.Stop();
+        _weekDrawable.Grow = 1f;
+    }
+
+    private void GrowBars()
+    {
+        _weekDrawable.Grow = Math.Min(1f, _weekDrawable.Grow + 0.06f);
+        WeekChartView.Invalidate();
+        if (_weekDrawable.Grow >= 1f) _growTimer.Stop();
+    }
+
+    private void LoadCharts(List<StreakRunResult> history)
+    {
+        var perDay = history
+            .GroupBy(r => r.RunTime.Date)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.FriendResults.Count(f => f.Success)));
+        int[] Last(int days) => Enumerable.Range(0, days)
+            .Select(i => perDay.GetValueOrDefault(DateTime.Today.AddDays(i - days + 1)))
+            .ToArray();
+
+        _weekDrawable.Values = Last(7);
+        _weekDrawable.Labels = Enumerable.Range(0, 7)
+            .Select(i => DateTime.Today.AddDays(i - 6).ToString("ddd"))
+            .ToArray();
+        WeekChartView.Invalidate();
+
+        var month = Last(28);
+        _heatmapDrawable.Values = month;
+        HeatmapView.Invalidate();
+        HeatmapSummaryLabel.Text = $"{month.Count(v => v > 0)} active days, {month.Sum()} messages (from the last 50 runs)";
     }
 
     private void OnRefreshing(object? sender, EventArgs e)
@@ -50,6 +89,7 @@ public partial class HistoryPage : ContentPage
     private void LoadStats()
     {
         var history = _settingsService.GetRunHistory();
+        LoadCharts(history);
 
         int totalMessages = history.Sum(r => r.FriendResults?.Count ?? 0);
         int successMessages = history.Sum(r => r.FriendResults?.Count(f => f.Success) ?? 0);
@@ -119,15 +159,16 @@ public partial class HistoryPage : ContentPage
 
     private View CreateHistoryView(StreakRunResult run)
     {
-        var statusColor = run.Success ? Color.FromArgb("#22C55E") : GetThemeColor("Error", "#9C2121");
+        var statusColor = run.Success ? GetThemeColor("SuccessDark", "#47D5A6") : GetThemeColor("ErrorDark", "#D94A4A");
         var border = new Border
         {
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 16 },
-            Padding = new Thickness(14, 12),
-            Margin = new Thickness(0, 4)
+            Style = (Style)Application.Current!.Resources["ListItemBorder"],
+            Margin = new Thickness(0, 4),
+            Opacity = 0,
+            TranslationY = 10
         };
-        border.SetAppThemeColor(Border.BackgroundColorProperty, GetThemeColor("Gray100", "#F3F4F6"), GetThemeColor("Gray900", "#111827"));
+        _ = border.FadeTo(1, 240, Easing.CubicOut);
+        _ = border.TranslateTo(0, 0, 240, Easing.CubicOut);
 
         var grid = new Grid
         {
@@ -151,7 +192,7 @@ public partial class HistoryPage : ContentPage
         };
         grid.Children.Add(statusDot);
         var infoStack = new VerticalStackLayout { Spacing = 3 };
-        infoStack.Children.Add(new Label { Text = run.RunTime.ToString("MMM dd, HH:mm"), FontSize = 15, FontFamily = "InterMedium" });
+        infoStack.Children.Add(new Label { Text = run.RunTime.ToString("MMM dd, HH:mm"), FontSize = 15, FontFamily = Services.ThemeService.MediumFont });
 
         var successCount = run.FriendResults.Count(r => r.Success);
         var totalCount = run.FriendResults.Count;
@@ -162,9 +203,9 @@ public partial class HistoryPage : ContentPage
             {
                 var hStack = new HorizontalStackLayout { Spacing = 16 };
                 var l1 = new Label { Text = $"{successCount}/{totalCount} sent", FontSize = 13 };
-                l1.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+                l1.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("TextSecondary"), GetThemeColor("TextSecondary"));
                 var l2 = new Label { Text = $"{skippedCount} skipped", FontSize = 13 };
-                l2.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+                l2.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("TextSecondary"), GetThemeColor("TextSecondary"));
                 hStack.Children.Add(l1);
                 hStack.Children.Add(l2);
                 infoStack.Children.Add(hStack);
@@ -172,7 +213,7 @@ public partial class HistoryPage : ContentPage
             else
             {
                 var infoLabel = new Label { Text = $"{successCount}/{totalCount} messages sent", FontSize = 13 };
-                infoLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+                infoLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("TextSecondary"), GetThemeColor("TextSecondary"));
                 infoStack.Children.Add(infoLabel);
             }
         }
@@ -206,6 +247,7 @@ public partial class HistoryPage : ContentPage
             return;
 
         _settingsService.ClearRunHistory();
+        AchievementService.Reset();
         ClearPlatformLogs();
         LoadHistory();
         LoadStats();

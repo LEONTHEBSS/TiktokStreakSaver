@@ -51,6 +51,42 @@ public class FriendConfig
     /// instead of by username (groups have no profile link / @handle).
     /// </summary>
     public bool IsGroup { get; set; } = false;
+
+    /// <summary>Imported from the chat list: matched by the exact chat nickname (also kept in Username).</summary>
+    public bool MatchByName { get; set; }
+
+    /// <summary>Personal send time as "HH:mm". Null means the shared daily time.</summary>
+    public string? SendTime { get; set; }
+
+    /// <summary>This friend's send time today: the personal one when set, otherwise the shared default.</summary>
+    public TimeSpan EffectiveTime(TimeSpan shared) =>
+        TimeSpan.TryParseExact(SendTime, @"hh\:mm", null, out var t) ? t : shared;
+
+    /// <summary>The app's own streak count, seeded by the user. Not read from TikTok. Null when never entered.</summary>
+    public int? AppStreak { get; set; }
+
+    /// <summary>Last day included in <see cref="AppStreak"/>.</summary>
+    public DateTime? AppStreakDate { get; set; }
+
+    /// <summary>The count as of today: 0 once a whole day has been missed.</summary>
+    public int? StreakOn(DateTime now) =>
+        AppStreak is null ? null : AppStreakDate is { } day && day.Date < now.Date.AddDays(-1) ? 0 : AppStreak;
+
+    /// <summary>The user types today's number; a send later today still counts once.</summary>
+    public void SetStreak(int? value, DateTime now)
+    {
+        AppStreak = value;
+        // The typed number is today's: a send later today must not add another day.
+        AppStreakDate = value is null ? null : now.Date;
+    }
+
+    /// <summary>Adds one for the first successful send of a day.</summary>
+    public void CountStreakDay(DateTime now)
+    {
+        if (AppStreak is null || AppStreakDate?.Date == now.Date) return;
+        AppStreak = StreakOn(now) + 1;
+        AppStreakDate = now.Date;
+    }
 }
 
 /// <summary>

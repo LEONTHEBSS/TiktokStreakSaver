@@ -84,7 +84,7 @@ public partial class IosShortcutTutorialPage : ContentPage
         {
             tab.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
             tab.TextColor = Colors.White;
-            tab.FontFamily = "InterSemiBold";
+            tab.FontFamily = Services.ThemeService.SemiFont;
         }
         else
         {
@@ -94,7 +94,7 @@ public partial class IosShortcutTutorialPage : ContentPage
             tab.TextColor = isDark
                 ? GetThemeColor("Gray200", "#E8E8E8")
                 : GetThemeColor("Gray900", "#1A1A1A");
-            tab.FontFamily = "InterRegular";
+            tab.FontFamily = Services.ThemeService.BodyFont;
         }
     }
 

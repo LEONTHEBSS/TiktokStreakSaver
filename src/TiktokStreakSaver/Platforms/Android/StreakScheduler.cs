@@ -1,4 +1,4 @@
-using Android.App;
+﻿using Android.App;
 using Android.Content;
 using Android.OS;
 using Android.Provider;
@@ -30,11 +30,7 @@ public static class StreakScheduler
         {
             // Fixed daily mode: today's target time, or tomorrow if it's already past.
             var now = DateTime.Now;
-            var hour = settingsService.GetFixedTimeHour();
-            var minute = settingsService.GetFixedTimeMinute();
-            nextRunTime = now.Date.AddHours(hour).AddMinutes(minute);
-            if (nextRunTime <= now)
-                nextRunTime = nextRunTime.AddDays(1);
+            nextRunTime = settingsService.GetNextFixedSlot(now);
         }
         else
         {
@@ -59,6 +55,7 @@ public static class StreakScheduler
 
         ScheduleAt(context, nextRunTime);
         settingsService.SetScheduled(true);
+        DailyReminderScheduler.Sync(context);
     }
 
     /// <summary>
@@ -98,6 +95,9 @@ public static class StreakScheduler
         // Daily retry budget exhausted — clear the recovery flag so listeners
         // don't keep restarting the service, and re-arm the normal cadence.
         settings.SetLastRunFailed(false, null);
+        // Count this as the last attempt, or interval mode would see an overdue run
+        // and reschedule every minute.
+        settings.SetLastRunTime(DateTime.Now);
         ScheduleNextRun(context);
         System.Diagnostics.Debug.WriteLine(
             $"StreakScheduler: retry budget exhausted ({SettingsService.MaxRetriesPerDay}), falling back to normal next-run slot");
@@ -168,6 +168,7 @@ public static class StreakScheduler
             }
         }
 
+        new SettingsService().SetNextAlarmTime(triggerTime);
         System.Diagnostics.Debug.WriteLine($"StreakScheduler: Scheduled next run at {triggerTime}");
     }
 
@@ -196,33 +197,87 @@ public static class StreakScheduler
 
         var settingsService = new SettingsService();
         settingsService.SetScheduled(false);
+        settingsService.SetNextAlarmTime(null);
+        DailyReminderScheduler.Sync(context);
 
         System.Diagnostics.Debug.WriteLine("StreakScheduler: Schedule cancelled");
     }
 
     /// <summary>
-    /// Run the service immediately. Returns false if automation is already running.
+    /// Re-arms the alarm after reboot, app update or launch. A still-future alarm (including
+    /// a pending retry) is kept; a missed one runs soon.
+    /// </summary>
+    public static void Resync(Context context)
+    {
+        var settings = new SettingsService();
+        if (!settings.IsScheduled() || StreakService.IsRunning)
+            return;
+
+        var now = DateTime.Now;
+        var armed = settings.GetNextAlarmTime();
+        if (armed > now)
+        {
+            ScheduleAt(context, armed.Value);
+            return;
+        }
+
+        if (settings.GetUseFixedTime())
+        {
+            var slot = now.Date.AddHours(settings.GetFixedTimeHour()).AddMinutes(settings.GetFixedTimeMinute());
+            var friends = settings.GetFriendsList();
+            if (slot <= now && friends.Any(f => f.IsEnabled) && !friends.Any(f => f.LastMessageSent?.Date == now.Date))
+            {
+                ScheduleAt(context, now.AddMinutes(1));
+                return;
+            }
+        }
+
+        ScheduleNextRun(context);
+    }
+
+    /// <summary>
+    /// Arms the slot after the one firing now, so the chain survives if the run never completes.
+    /// A repeat run cannot resend: targets already messaged today are skipped.
+    /// </summary>
+    public static void ArmFollowingSlot(Context context)
+    {
+        var settings = new SettingsService();
+        if (!settings.IsScheduled())
+            return;
+
+        if (settings.GetUseFixedTime())
+            ScheduleNextRun(context);
+        else
+            ScheduleAt(context, DateTime.Now.AddHours(settings.GetIntervalHours()));
+    }
+
+    private static bool TryStartService(Context context, Intent serviceIntent)
+    {
+        try
+        {
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+                context.StartForegroundService(serviceIntent);
+            else
+                context.StartService(serviceIntent);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"StreakScheduler: service start failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Run the service immediately. Returns false if automation is already running or cannot start.
     /// </summary>
     public static bool RunNow(Context context)
     {
         if (StreakService.IsRunning)
             return false;
 
-        var settingsService = new SettingsService();
-        if (settingsService.IsScheduled())
-        {
-            CancelSchedule(context);
-            settingsService.SetScheduled(true);
-        }
-
-        var serviceIntent = new Intent(context, typeof(StreakService));
-
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
-            context.StartForegroundService(serviceIntent);
-        else
-            context.StartService(serviceIntent);
-
-        return true;
+        // The pending alarm is left armed: the run re-arms it on completion.
+        return TryStartService(context, new Intent(context, typeof(StreakService)));
     }
 
     /// <summary>
@@ -244,12 +299,7 @@ public static class StreakScheduler
         var serviceIntent = new Intent(context, typeof(StreakService));
         serviceIntent.PutExtra(ExtraTargetFriendIds, string.Join(",", ids));
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
-            context.StartForegroundService(serviceIntent);
-        else
-            context.StartService(serviceIntent);
-
-        return true;
+        return TryStartService(context, serviceIntent);
     }
 
     /// <summary>

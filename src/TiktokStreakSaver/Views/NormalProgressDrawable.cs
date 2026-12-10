@@ -5,7 +5,7 @@ namespace TiktokStreakSaver.Views;
 /// <summary>
 /// Custom drawable for the Normal Mode progress bar.
 /// Renders a linear progress bar showing sent messages vs daily target,
-/// using the Primary pink color.
+/// using a pink-to-cyan gradient.
 /// </summary>
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
 public class NormalProgressDrawable : IDrawable
@@ -15,11 +15,11 @@ public class NormalProgressDrawable : IDrawable
     public bool IsDarkTheme { get; set; }
 
     private static readonly Color TrackLight = Color.FromArgb("#E5E7EB");
-    private static readonly Color TrackDark = Color.FromArgb("#2E3036");
-    private static readonly Color FillColor = Color.FromArgb("#FE2C55"); // Primary pink
+    private static readonly Color TrackDark = Color.FromArgb("#262633");
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
+        var fill = Services.ThemeService.Primary;
         var cornerRadius = dirtyRect.Height / 2f;
 
         canvas.FillColor = IsDarkTheme ? TrackDark : TrackLight;
@@ -30,12 +30,12 @@ public class NormalProgressDrawable : IDrawable
             var fillWidth = Math.Max(cornerRadius * 2, dirtyRect.Width * Progress);
             var fillRect = new RectF(dirtyRect.X, dirtyRect.Y, fillWidth, dirtyRect.Height);
 
-            canvas.SetShadow(new SizeF(0, 2), 6, FillColor.WithAlpha(0.5f));
+            canvas.SetShadow(new SizeF(0, 2), 6, fill.WithAlpha(0.5f));
 
             var gradientPaint = new LinearGradientPaint
             {
-                StartColor = Color.FromArgb("#FF5C7E"),
-                EndColor = FillColor,
+                StartColor = fill,
+                EndColor = Services.ThemeService.Accent,
                 StartPoint = new Point(0, 0.5),
                 EndPoint = new Point(1, 0.5)
             };

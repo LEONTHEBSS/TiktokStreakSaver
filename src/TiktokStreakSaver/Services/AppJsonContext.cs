@@ -3,6 +3,7 @@ using TiktokStreakSaver.Models;
 
 namespace TiktokStreakSaver.Services;
 
+[JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(FriendConfig))]
 [JsonSerializable(typeof(List<FriendConfig>))]
 [JsonSerializable(typeof(StreakRunResult))]

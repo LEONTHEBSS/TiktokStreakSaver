@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:pages="clr-namespace:TiktokStreakSaver.Pages"
+             x:Class="TiktokStreakSaver.Pages.TikTokPickerPage"
+             Title="Pick from TikTok"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid>
+        <!-- The TikTok page needs a desktop-sized viewport; it is kept behind the opaque UI. -->
+        <AbsoluteLayout InputTransparent="True" IsClippedToBounds="True">
+            <WebView x:Name="PickerWebView"
+                     AbsoluteLayout.LayoutBounds="0,0,1280,900"
+                     Navigating="OnWebViewNavigating"
+                     Navigated="OnWebViewNavigated"/>
+        </AbsoluteLayout>
+
+        <Grid RowDefinitions="Auto,*,Auto" BackgroundColor="{DynamicResource AppBackground}">
+
+            <VerticalStackLayout Padding="20,16,20,8" Spacing="10">
+                <Label Text="Pick from TikTok" Style="{StaticResource PageTitleLabel}" HorizontalOptions="Start"/>
+
+                <Grid x:Name="AccountRow" IsVisible="False" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border WidthRequest="36" HeightRequest="36" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18" BackgroundColor="{DynamicResource SurfaceRaised}">
+                        <Image x:Name="AccountAvatar" Aspect="AspectFill"/>
+                    </Border>
+                    <Label x:Name="AccountLabel" Grid.Column="1" VerticalOptions="Center"
+                           Style="{StaticResource ControlTitleLabel}" LineBreakMode="TailTruncation"/>
+                </Grid>
+
+                <Label Text="Reads only your own account, only when you press a button. Loading chats opens each conversation, which can mark messages as read. Nothing is sent."
+                       Style="{StaticResource DataLabel}"/>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button x:Name="LoadChatsButton" Text="Load my chats"
+                            Style="{StaticResource PrimaryButton}" Clicked="OnLoadChatsClicked"/>
+                    <Button x:Name="LoadFollowingButton" Grid.Column="1" Text="Load following"
+                            Style="{StaticResource SecondaryButton}" Clicked="OnLoadFollowingClicked"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <ActivityIndicator x:Name="Busy" IsVisible="False" IsRunning="False"
+                                       WidthRequest="24" HeightRequest="24"/>
+                    <Label x:Name="StatusLabel" Grid.Column="1" VerticalOptions="Center"
+                           Style="{StaticResource DataLabel}" Text="Choose what to load."/>
+                    <Button x:Name="StopButton" Grid.Column="2" IsVisible="False" Text="Stop"
+                            Style="{StaticResource TextButton}" Clicked="OnStopClicked"/>
+                    <Button x:Name="LoginButton" Grid.Column="2" IsVisible="False" Text="Log in"
+                            Style="{StaticResource TextButton}" Clicked="OnLoginClicked"/>
+                </Grid>
+
+                <Grid x:Name="FilterRow" IsVisible="False" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <Border Style="{StaticResource InputBorder}">
+                        <Entry x:Name="SearchEntry" Placeholder="Search..." Margin="12,0"
+                               BackgroundColor="Transparent" TextChanged="OnSearchTextChanged"/>
+                    </Border>
+                    <Button Grid.Column="1" Text="Select all" Style="{StaticResource TextButton}"
+                            Clicked="OnSelectAllClicked"/>
+                    <Button Grid.Column="2" Text="None" Style="{StaticResource TextButton}"
+                            TextColor="{DynamicResource TextSecondary}" Clicked="OnSelectNoneClicked"/>
+                </Grid>
+            </VerticalStackLayout>
+
+            <CollectionView x:Name="ResultsView" Grid.Row="1" Margin="20,0" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="pages:TikTokPickerRow">
+                        <Grid Padding="0,4">
+                            <Border Style="{StaticResource ListItemBorder}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border WidthRequest="40" HeightRequest="40" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 20" BackgroundColor="{DynamicResource SurfaceRaised}">
+                                        <Grid>
+                                            <Label Text="{Binding Initial}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                                            <Image Source="{Binding Avatar}" Aspect="AspectFill"/>
+                                        </Grid>
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Title}" FontFamily="{DynamicResource SemiFont}" FontSize="15"
+                                               TextType="Text" MaxLines="1" LineBreakMode="TailTruncation"/>
+                                        <Label Text="{Binding Subtitle}" Style="{StaticResource DataLabel}"
+                                               TextType="Text" MaxLines="1" LineBreakMode="TailTruncation"/>
+                                    </VerticalStackLayout>
+                                    <CheckBox Grid.Column="2" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanSelect}" VerticalOptions="Center"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Border Grid.Row="2" Style="{StaticResource BottomActionBorder}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Button Text="Back" Style="{StaticResource TextButton}"
+                            TextColor="{DynamicResource TextSecondary}" Clicked="OnBackClicked"/>
+                    <Button x:Name="AddButton" Grid.Column="1" Text="Add selected" IsEnabled="False"
+                            Style="{StaticResource PrimaryButton}" Clicked="OnAddClicked"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

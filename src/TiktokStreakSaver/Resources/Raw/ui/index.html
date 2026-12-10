@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-concept="glass" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' file: data:; frame-src 'none'; object-src 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Streak Saver</title>
+<meta name="theme-color" content="#080612">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="rays"></i><i class="floor"></i></div>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="shell">
+ <nav class="nav" id="nav" aria-label="Main">
+  <div class="brand" dir="ltr"><span id="brandLogo"></span><b>Streak Saver</b></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="me" id="me"></div>
+ </nav>
+ <main class="stage" id="stage" tabindex="-1"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/bridge.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/app.js"></script>
+<script src="js/fire.js"></script>
+</body>
+</html>

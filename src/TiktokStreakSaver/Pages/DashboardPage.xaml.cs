@@ -1,4 +1,4 @@
-using Microsoft.Maui.Controls.Shapes;
+﻿using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
 using TiktokStreakSaver.Services.Storage;
@@ -22,6 +22,11 @@ public partial class DashboardPage : ContentPage
     private IDispatcherTimer? _statusTimer;
     private readonly NormalProgressDrawable _normalProgressDrawable;
     private string _lastLiveLogText = string.Empty;
+    private string _storiesSignature = string.Empty;
+    private static bool _introShown;
+    private int _suggestionMood;
+    private int _suggestionPage;
+    private const string CelebratedRunKey = "ui_celebrated_run";
 
     public DashboardPage()
     {
@@ -66,6 +71,8 @@ public partial class DashboardPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (Preferences.Default.ContainsKey(ManualRunKey))
+            WatchManualRun(new DateTime(Preferences.Default.Get(ManualRunKey, 0L)));
         _isAppInForeground = true;
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
@@ -75,11 +82,21 @@ public partial class DashboardPage : ContentPage
         NextRunTitleLabel.Text = "Automation";
 #endif
 
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
+        await PlayIntroAsync();
+        if (!_isAppInForeground) return;
+
+        FlameOrb.Start();
+        Motion.ResetCount(OverviewSentLabel);
+        Motion.ResetCount(OverviewSuccessLabel);
+        Motion.ResetCount(OverviewRemainingLabel);
+        _storiesSignature = string.Empty;
+        BuildSuggestions();
+
+        _ = Motion.EnterAsync(ControlDockBorder, 24);
+        _ = Motion.StaggerAsync(LobbyStack);
+        await Motion.StaggerAsync(ContentStack);
+        await ShowTutorialAsync();
+        if (!_isAppInForeground) return;
 
         GreetingLabel.Text = $"Hi, {_sessionService.GetDisplayName()}";
 
@@ -89,6 +106,7 @@ public partial class DashboardPage : ContentPage
         UpdateStatus();
 
         await EvaluatePermissionsAsync();
+        if (!_isAppInForeground) return;
 
         if (_statusTimer == null)
         {
@@ -110,12 +128,198 @@ public partial class DashboardPage : ContentPage
         PersistMessageText();
         base.OnDisappearing();
         _isAppInForeground = false;
+        FlameOrb.Stop();
+        Confetti.Stop();
         SessionState.Changed -= OnSessionStateChanged;
         if (_statusTimer != null)
         {
             _statusTimer.Stop();
             _statusTimer.Tick -= OnStatusTimerTick;
             _statusTimer = null;
+        }
+    }
+
+    private async Task PlayIntroAsync()
+    {
+        if (_introShown) return;
+        _introShown = true;
+        if (!ThemeService.EffectsEnabled) return;
+
+        var intro = new IntroView();
+        PageRoot.Children.Add(intro);
+        await intro.PlayAsync();
+        PageRoot.Children.Remove(intro);
+    }
+
+    private async Task ShowTutorialAsync()
+    {
+        if (Preferences.Default.Get(TutorialView.SeenKey, false) || PageRoot.Children.OfType<TutorialView>().Any()) return;
+
+        var tutorial = new TutorialView();
+        PageRoot.Children.Add(tutorial);
+        await tutorial.PlayAsync();
+        PageRoot.Children.Remove(tutorial);
+    }
+
+    private void BuildSuggestions()
+    {
+        MoodRow.Children.Clear();
+        for (int i = 0; i < MessageSuggestions.Moods.Length; i++)
+        {
+            int mood = i;
+            var chip = new Button
+            {
+                Text = MessageSuggestions.Moods[i],
+                Style = (Style)Application.Current!.Resources[mood == _suggestionMood ? "PrimaryButton" : "SecondaryButton"],
+                Margin = new Thickness(0, 0, 8, 8)
+            };
+            chip.Clicked += (_, _) =>
+            {
+                // Tapping the selected mood again shows other ideas.
+                _suggestionPage = mood == _suggestionMood ? _suggestionPage + 3 : 0;
+                _suggestionMood = mood;
+                BuildSuggestions();
+            };
+            MoodRow.Children.Add(chip);
+        }
+
+        SuggestionList.Children.Clear();
+        foreach (var text in MessageSuggestions.Get(_suggestionMood, _suggestionPage, DateTime.Now))
+        {
+            var label = new Label { Text = text, FontSize = 13, LineBreakMode = LineBreakMode.WordWrap };
+            var item = new Border
+            {
+                Style = (Style)Application.Current!.Resources["ListItemBorder"],
+                Content = label
+            };
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += (_, _) =>
+            {
+                if (!MessageEditor.IsEnabled) return;
+                // OnMessageChanged persists the new text.
+                MessageEditor.Text = text;
+                _ = Motion.PopAsync(MessageEditorBorder);
+                Toast.Show(this, "Message updated");
+            };
+            item.GestureRecognizers.Add(tap);
+            SuggestionList.Children.Add(item);
+        }
+    }
+
+    private void UpdateCountdown(bool isScheduled)
+    {
+#if IOS
+        CountdownCard.IsVisible = false;
+#else
+        CountdownCard.IsVisible = isScheduled;
+        if (!isScheduled) return;
+
+        var nextRun = _settingsService.GetNextRunTime();
+        var left = nextRun - DateTime.Now;
+        if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+
+        CountdownTitleLabel.Text = left == TimeSpan.Zero ? "Send is due" : $"Next send at {nextRun:HH:mm}";
+        CountdownHours.Text = ((int)left.TotalHours).ToString("00");
+        CountdownMinutes.Text = left.Minutes.ToString("00");
+        CountdownSeconds.Text = left.Seconds.ToString("00");
+#endif
+    }
+
+    private void UpdateStories(List<FriendConfig> friends, HashSet<string> sentIds)
+    {
+        var signature = ThemeService.ThemeIndex + "|" + string.Join('|',
+            friends.Select(f => $"{f.Id}:{f.DisplayName}:{f.Username}:{sentIds.Contains(f.Id)}"));
+        if (signature == _storiesSignature) return;
+        _storiesSignature = signature;
+
+        StoriesRow.Children.Clear();
+        foreach (var friend in friends.Take(30))
+            StoriesRow.Children.Add(CreateStory(friend, sentIds.Contains(friend.Id)));
+        StoriesScroll.IsVisible = friends.Count > 0;
+    }
+
+    private View CreateStory(FriendConfig friend, bool sent)
+    {
+        var name = string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.Username : friend.DisplayName;
+        name = (name ?? string.Empty).Trim().TrimStart('@');
+        // First text element, so emoji names are not cut in half.
+        var initial = name.Length == 0 ? "?" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
+
+        Brush ring = sent
+            ? new SolidColorBrush(GetThemeColor("SuccessDark", "#47D5A6"))
+            : new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 1),
+                GradientStops =
+                {
+                    new GradientStop(ThemeService.Primary, 0f),
+                    new GradientStop(ThemeService.Accent, 1f)
+                }
+            };
+
+        var avatar = new Border
+        {
+            WidthRequest = 58,
+            HeightRequest = 58,
+            StrokeThickness = 3,
+            StrokeShape = new RoundRectangle { CornerRadius = 29 },
+            BackgroundColor = GetThemeColor("SurfaceRaised", "#22222D"),
+            Stroke = ring,
+            Content = new Label
+            {
+                Text = initial,
+                FontFamily = Services.ThemeService.BoldFont,
+                FontSize = 20,
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Center
+            }
+        };
+
+        var story = new VerticalStackLayout { Spacing = 4, WidthRequest = 64 };
+        var face = new Grid { WidthRequest = 58, HeightRequest = 58, HorizontalOptions = LayoutOptions.Center };
+        face.Children.Add(avatar);
+        if (sent)
+        {
+            face.Children.Add(new IconView
+            {
+                Icon = "check",
+                Tint = GetThemeColor("SuccessDark", "#47D5A6"),
+                WidthRequest = 20,
+                HeightRequest = 20,
+                HorizontalOptions = LayoutOptions.End,
+                VerticalOptions = LayoutOptions.End
+            });
+        }
+        story.Children.Add(face);
+        story.Children.Add(new Label
+        {
+            Text = name,
+            FontSize = 11,
+            MaxLines = 1,
+            LineBreakMode = LineBreakMode.TailTruncation,
+            HorizontalTextAlignment = TextAlignment.Center,
+            TextColor = GetThemeColor("TextSecondary", "#A6A7B5")
+        });
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) => await Shell.Current.GoToAsync("//FriendsPage");
+        story.GestureRecognizers.Add(tap);
+        return story;
+    }
+
+    private void CelebrateNewSuccess(List<StreakRunResult> history)
+    {
+        var latest = history.OrderByDescending(r => r.RunTime).FirstOrDefault();
+        long ticks = latest?.RunTime.Ticks ?? 0;
+        long seen = Preferences.Default.Get(CelebratedRunKey, -1L);
+        if (seen == ticks) return;
+        Preferences.Default.Set(CelebratedRunKey, ticks);
+
+        if (seen >= 0 && ticks > seen && latest is { Success: true }
+            && DateTime.Now - latest.RunTime < TimeSpan.FromDays(1)
+            && latest.FriendResults.Any(r => r.Success))
+        {
+            Confetti.Burst();
         }
     }
 
@@ -145,7 +349,7 @@ public partial class DashboardPage : ContentPage
     {
         MasterRunButton.IsEnabled = true;
         MasterRunButton.Opacity = 1.0;
-        MasterRunButton.Text = runReady ? "Run Now" : "Login Required";
+        MasterRunButton.Text = runReady ? "Send now to all selected" : "Login Required";
     }
 
     private async Task RefreshSessionUiAsync()
@@ -244,6 +448,13 @@ public partial class DashboardPage : ContentPage
         {
             if (!_isAppInForeground) return;
             if (Navigation.ModalStack.Any(p => p is AboutPopupPage)) return;
+
+            if (Navigation.ModalStack.Any(p => p is WelcomePage)) return;
+            if (!Preferences.Default.Get(WelcomePage.SeenKey, false) && !_sessionService.IsSessionValid())
+            {
+                await Navigation.PushModalAsync(new WelcomePage());
+                return;
+            }
 
             string currentVersion = NormalizeVersion(AppInfo.Current.VersionString);
 
@@ -345,7 +556,7 @@ public partial class DashboardPage : ContentPage
         else
         {
             NextRunTitleLabel.Text = "Automation";
-            NextRunLabel.Text = "Set up in Profile";
+            NextRunLabel.Text = "Set up in Settings";
         }
 #else
         else NextRunLabel.Text = "Not scheduled";
@@ -384,9 +595,25 @@ public partial class DashboardPage : ContentPage
         string progressText = $"{sentToday}/{currentEnabledFriends.Count}";
         float progressFraction = currentEnabledFriends.Count > 0 ? (float)sentToday / currentEnabledFriends.Count : 0f;
 
-        OverviewSentLabel.Text = sentToday.ToString();
-        OverviewSuccessLabel.Text = ranToday ? $"{successPercent}%" : "--";
-        OverviewRemainingLabel.Text = remainingToday.ToString();
+        Motion.CountTo(OverviewSentLabel, sentToday);
+        if (ranToday)
+        {
+            Motion.CountTo(OverviewSuccessLabel, successPercent, "%");
+        }
+        else
+        {
+            Motion.ResetCount(OverviewSuccessLabel);
+            OverviewSuccessLabel.Text = "--";
+        }
+        Motion.CountTo(OverviewRemainingLabel, remainingToday);
+
+        UpdateCountdown(isScheduled);
+        UpdateStories(currentEnabledFriends, todayResults
+            .Where(result => result.Success)
+            .Select(result => result.FriendId)
+            .ToHashSet(StringComparer.Ordinal));
+        FlameOrb.SetStreak(AchievementService.GetSummary(_settingsService, history).CurrentStreak);
+        CelebrateNewSuccess(history);
 
         OverviewProgressLabel.Text = progressText;
         _normalProgressDrawable.Progress = progressFraction;
@@ -475,11 +702,51 @@ public partial class DashboardPage : ContentPage
         PersistMessageText();
     }
 
+    private const string ManualRunKey = "manual_run_since";
+    private IDispatcherTimer? _manualRunTimer;
+
+    /// <summary>Remembers a manual run and shows each friend's result once it is in the history.</summary>
+    private void WatchManualRun(DateTime since)
+    {
+        Preferences.Default.Set(ManualRunKey, since.Ticks);
+        if (_manualRunTimer == null)
+        {
+            _manualRunTimer = Dispatcher.CreateTimer();
+            _manualRunTimer.Interval = TimeSpan.FromSeconds(3);
+            _manualRunTimer.Tick += async (_, _) => await ShowManualResultsAsync();
+        }
+        _manualRunTimer.Start();
+    }
+
+    private async Task ShowManualResultsAsync()
+    {
+        var ticks = Preferences.Default.Get(ManualRunKey, 0L);
+        if (ticks == 0) { _manualRunTimer?.Stop(); return; }
+
+        var run = _settingsService.GetRunHistory().FirstOrDefault(r => r.RunTime >= new DateTime(ticks).AddSeconds(-5));
+#if ANDROID
+        if (TiktokStreakSaver.Platforms.Android.Services.StreakService.IsRunning) return;
+#endif
+        if (run == null) return;
+
+        Preferences.Default.Remove(ManualRunKey);
+        _manualRunTimer?.Stop();
+        var he = Services.Loc.Hebrew;
+        var lines = run.FriendResults.Select(r => r.Success
+            ? $"✓ {r.Username}"
+            : $"✗ {r.Username}: {r.ErrorMessage}");
+        var body = run.FriendResults.Count > 0
+            ? string.Join("\n", lines)
+            : run.ErrorMessage ?? (he ? "לא היה למי לשלוח." : "Nobody needed a message.");
+        UpdateStatus();
+        await DisplayAlert(
+            he ? $"נשלחו {run.FriendResults.Count(r => r.Success)} מתוך {run.FriendResults.Count}"
+               : $"Sent {run.FriendResults.Count(r => r.Success)} of {run.FriendResults.Count}",
+            body, he ? "סגירה" : "Close");
+    }
+
     private async void OnMasterRunClicked(object? sender, EventArgs e)
     {
-        await MasterRunButton.ScaleTo(0.94, 60, Easing.CubicIn);
-        await MasterRunButton.ScaleTo(1.0, 100, Easing.CubicOut);
-
         bool runReady = await SessionRefreshHelper.RefreshAndGetRunReadyAsync(_sessionService);
         UpdateSessionIndicator(runReady);
         if (!runReady)
@@ -495,10 +762,12 @@ public partial class DashboardPage : ContentPage
             return;
         }
 
+        var he = Services.Loc.Hebrew;
         var confirm = await DisplayAlert(
-            "Run Now",
-            $"This will send your streak message to {friends.Count} friend{(friends.Count != 1 ? "s" : "")}. Continue?",
-            "Run", "Cancel");
+            he ? "שליחה לכל הנבחרים" : "Send to all selected",
+            he ? $"הודעת הרצף תישלח ל-{friends.Count} נבחרים. מי שכבר קיבל היום ידולג. להמשיך?"
+               : $"This will send your streak message to {friends.Count} selected (anyone already messaged today is skipped). Continue?",
+            he ? "שליחה" : "Send", he ? "ביטול" : "Cancel");
         if (!confirm) return;
 
         _messageDraft = MessageEditor.Text ?? _messageDraft;
@@ -512,12 +781,15 @@ public partial class DashboardPage : ContentPage
         bool started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunNow(context);
         if (started)
         {
-            await DisplayAlert("Started", "Streak run started. Check the notification for progress.", "OK");
+            Toast.Show(this, "Run started. Progress is in the notification.", "bolt");
+            WatchManualRun(DateTime.Now);
             UpdateStatus();
         }
         else
         {
-            await DisplayAlert("Already Running", "A process is already running. Please wait for it to finish.", "OK");
+            await DisplayAlert("Already Running",
+                "A run is already in progress, or Android did not allow the background service to start. " +
+                "Wait for the current run to finish, or open the app again and retry.", "OK");
         }
 #elif IOS
         await Platforms.iOS.Services.IosNotificationService.RequestPermissionAsync();
@@ -569,22 +841,22 @@ public partial class DashboardPage : ContentPage
         bool started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunFailedTargets(context, failedIds);
         if (started)
         {
-            await DisplayAlert("Started", "Retry started for failed targets. Check the notification for progress.", "OK");
+            Toast.Show(this, "Retry started. Progress is in the notification.", "bolt");
             UpdateStatus();
         }
         else
         {
-            await DisplayAlert("Already Running", "A process is already running or no retry targets remain.", "OK");
+            await DisplayAlert("Already Running",
+                "A run is already in progress, no retry targets remain, or Android did not allow the background service to start. " +
+                "Wait for the current run to finish, or open the app again and retry.", "OK");
         }
 #else
         await DisplayAlert("Unavailable", "Targeted retry is currently available on Android.", "OK");
 #endif
     }
 
-    private async void OnStopServiceClicked(object? sender, EventArgs e)
+    private void OnStopServiceClicked(object? sender, EventArgs e)
     {
-        await StopServiceButton.ScaleTo(0.94, 60, Easing.CubicIn);
-        await StopServiceButton.ScaleTo(1.0, 100, Easing.CubicOut);
 #if ANDROID
         var context = Platform.CurrentActivity ?? Android.App.Application.Context;
         TiktokStreakSaver.Platforms.Android.StreakScheduler.StopService(context);
@@ -649,12 +921,39 @@ public partial class DashboardPage : ContentPage
 #endif
     }
 
-    private void OnRequestBatteryOptimizationClicked(object? sender, EventArgs e)
+    private async void OnRequestBatteryOptimizationClicked(object? sender, EventArgs e)
     {
 #if ANDROID
+        var he = Services.Loc.Hebrew;
+        if (!await DisplayAlert(
+                he ? "הגבלות סוללה" : "Battery restrictions",
+                VendorBatteryGuide(DeviceInfo.Current.Manufacturer, he),
+                he ? "פתיחת ההגדרה" : "Open setting", he ? "סגירה" : "Close"))
+            return;
         var context = Platform.CurrentActivity ?? Android.App.Application.Context;
         TiktokStreakSaver.Platforms.Android.StreakScheduler.RequestBatteryOptimizationExemption(context);
 #endif
+    }
+
+    private static string VendorBatteryGuide(string maker, bool he)
+    {
+        var m = maker.ToLowerInvariant();
+        var steps = m switch
+        {
+            "samsung" => he ? "הגדרות > סוללה > מגבלות שימוש ברקע: הוציאו את Streak Saver מאפליקציות בשינה."
+                            : "Settings > Battery > Background usage limits: remove Streak Saver from sleeping apps.",
+            "xiaomi" or "redmi" or "poco" => he ? "פרטי האפליקציה: הפעילו הפעלה אוטומטית, ובחיסכון בסוללה בחרו ללא הגבלות."
+                            : "App info: turn on Autostart, and set Battery saver to No restrictions.",
+            "huawei" or "honor" => he ? "הגדרות > סוללה > הפעלת אפליקציות: עברו לניהול ידני והפעילו את שלושת המתגים."
+                            : "Settings > Battery > App launch: manage manually and enable all three switches.",
+            "oppo" or "realme" or "oneplus" or "vivo" => he ? "פרטי האפליקציה > סוללה: אפשרו פעילות ברקע והפעלה אוטומטית."
+                            : "App info > Battery: allow background activity and auto-launch.",
+            _ => he ? "פרטי האפליקציה > סוללה: בחרו ללא הגבלות."
+                    : "App info > Battery: choose Unrestricted."
+        };
+        var intro = he ? "כדי שהשליחה לא תיעצר ברקע, אשרו את ההחרגה. בנוסף:"
+                       : "So sending is not stopped in the background, allow the exemption. Also:";
+        return $"{intro}\n\n{maker}: {steps}";
     }
 
     private async void OnRequestNotificationClicked(object? sender, EventArgs e)

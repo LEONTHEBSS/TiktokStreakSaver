@@ -8,30 +8,8 @@
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False">
 
-    <TabBar>
-        <ShellContent
-            Title="Dashboard"
-            ContentTemplate="{DataTemplate pages:DashboardPage}"
-            Route="DashboardPage"
-            Shell.TabBarIsVisible="False" />
-
-        <ShellContent
-            Title="History"
-            ContentTemplate="{DataTemplate pages:HistoryPage}"
-            Route="HistoryPage"
-            Shell.TabBarIsVisible="False" />
-
-        <ShellContent
-            Title="Friends"
-            ContentTemplate="{DataTemplate pages:FriendsPage}"
-            Route="FriendsPage"
-            Shell.TabBarIsVisible="False" />
-
-        <ShellContent
-            Title="Profile"
-            ContentTemplate="{DataTemplate pages:ProfilePage}"
-            Route="ProfilePage"
-            Shell.TabBarIsVisible="False" />
-    </TabBar>
+    <ShellContent
+        ContentTemplate="{DataTemplate pages:MainWebPage}"
+        Route="DashboardPage" />
 
 </Shell>

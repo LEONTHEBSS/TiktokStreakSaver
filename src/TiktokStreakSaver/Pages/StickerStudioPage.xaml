@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="TiktokStreakSaver.Pages.StickerStudioPage"
+             Title="Sticker Studio"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False">
+
+    <Grid RowDefinitions="*, Auto">
+
+        <ScrollView>
+            <VerticalStackLayout Padding="20" Spacing="16">
+
+                <VerticalStackLayout Spacing="4" Margin="0,8,0,0">
+                    <Label Text="Sticker Studio" Style="{StaticResource PageTitleLabel}"/>
+                    <Label Text="You share this sticker yourself from the Android share sheet. The automation does not send it."
+                           Style="{StaticResource ControlSubLabel}"/>
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource SectionCard}">
+                    <GraphicsView x:Name="Preview"
+                                  HeightRequest="260"
+                                  WidthRequest="260"
+                                  HorizontalOptions="Center"
+                                  SemanticProperties.Description="Sticker preview"/>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Shape" Style="{StaticResource SectionLabel}"/>
+                        <FlexLayout x:Name="ShapeOptions" Wrap="Wrap"/>
+
+                        <Label Text="Text" Style="{StaticResource SectionLabel}"/>
+                        <Entry x:Name="TextEntry"
+                               Placeholder="Your message"
+                               TextChanged="OnTextChanged"/>
+
+                        <Grid x:Name="StreakRow" ColumnDefinitions="*, Auto">
+                            <Label x:Name="StreakLabel"
+                                   Style="{StaticResource ControlTitleLabel}"
+                                   VerticalOptions="Center"/>
+                            <Switch x:Name="StreakSwitch"
+                                    Grid.Column="1"
+                                    Toggled="OnStreakToggled"/>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Main color" Style="{StaticResource SectionLabel}"/>
+                        <FlexLayout x:Name="ShapeColors" Wrap="Wrap"/>
+                        <Label Text="Accent color" Style="{StaticResource SectionLabel}"/>
+                        <FlexLayout x:Name="AccentColors" Wrap="Wrap"/>
+                        <Label Text="Text color" Style="{StaticResource SectionLabel}"/>
+                        <FlexLayout x:Name="TextColors" Wrap="Wrap"/>
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Border Grid.Row="1" Style="{StaticResource BottomActionBorder}">
+            <Grid ColumnDefinitions="*, *, *" ColumnSpacing="12">
+                <Button Text="Back"
+                        Style="{StaticResource TextButton}"
+                        Clicked="OnBackClicked"/>
+                <Button x:Name="SaveButton"
+                        Grid.Column="1"
+                        Text="Save"
+                        Clicked="OnSaveClicked"/>
+                <Button x:Name="ShareButton"
+                        Grid.Column="2"
+                        Text="Share"
+                        Clicked="OnShareClicked"/>
+            </Grid>
+        </Border>
+
+    </Grid>
+</ContentPage>

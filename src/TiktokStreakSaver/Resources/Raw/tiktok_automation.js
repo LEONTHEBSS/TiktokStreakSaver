@@ -5,6 +5,7 @@
     var userName = '[UserName]';
     var message = '[Message]';
     var isGroup = '[IsGroup]' === 'true';
+    var byName = '[ByName]' === 'true';
     var found = false;
     var chatIndex = 0;
     var chatItems = [];
@@ -12,6 +13,56 @@
     var scrollAttempts = 0;
     var checkedUsernames = {};
     var newItemsFound = 0;
+
+    // Some accounts get the messages UI inside a same-origin iframe (Business Suite).
+    // These locals shadow the globals so every query and event can target that frame.
+    var window = self;
+    var document = self.document;
+    var Event = self.Event;
+    var KeyboardEvent = self.KeyboardEvent;
+    var ClipboardEvent = self.ClipboardEvent;
+    var DataTransfer = self.DataTransfer;
+    var XPathResult = self.XPathResult;
+    var chatUiSelector = '[data-e2e*="dm-new-"], [data-e2e="chat-header"]';
+
+    var findMessagesFrame = function () {
+        var frames = self.document.querySelectorAll('iframe');
+        for (var i = 0; i < frames.length; i++) {
+            try {
+                var w = frames[i].contentWindow;
+                if (w.location.pathname.indexOf('/messages') === 0) { return w; }
+            } catch (e) { }
+        }
+        return null;
+    };
+
+    var useWindow = function (w) {
+        window = w;
+        document = w.document;
+        Event = w.Event;
+        KeyboardEvent = w.KeyboardEvent;
+        ClipboardEvent = w.ClipboardEvent;
+        DataTransfer = w.DataTransfer;
+        XPathResult = w.XPathResult;
+    };
+
+    var waitForMessagesDocument = function (callback) {
+        var started = Date.now();
+        var tick = function () {
+            if (self.document.querySelector(chatUiSelector)) { callback(); return; }
+            var frame = findMessagesFrame();
+            var expired = Date.now() - started > 30000;
+            if (frame && (frame.document.querySelector(chatUiSelector) || expired)) {
+                useWindow(frame);
+                callback();
+                return;
+            }
+            var framed = frame || self.location.pathname.indexOf('/business-suite') === 0;
+            if (!framed || expired) { callback(); return; }
+            setTimeout(tick, 500);
+        };
+        tick();
+    };
 
     var log = function (msg) {
         if (typeof StreakApp == 'undefined') {
@@ -142,8 +193,12 @@
     // ── Chat Item Discovery ──────────────────────────────────────────────────
 
     var findChatItems = function () {
-        // Primary: current TikTok DM selectors
-        var items = document.querySelectorAll("[data-e2e*='dm-new-conversation-item'], [data-e2e*='conversation-item'], [data-e2e*='conversation']");
+        // Primary: current TikTok DM selectors. Rows first: the broad match also hits
+        // the list container, nicknames and avatars.
+        var items = document.querySelectorAll("[data-e2e*='dm-new-conversation-item']");
+        if (items.length === 0) {
+            items = document.querySelectorAll("[data-e2e*='conversation-item'], [data-e2e*='conversation']");
+        }
         if (items.length > 0) {
             log('[FIND] Found ' + items.length + ' items via: conversation selectors');
             return items;
@@ -492,7 +547,23 @@
         }
     };
 
+    // Name targets: only the one list row whose nickname is exactly the name is ever opened.
+    var rowName = function (row) {
+        var el = row.querySelector('[data-e2e="dm-new-conversation-nickname"], [data-e2e*="nickname"], [class*="Nickname"]');
+        return el ? (el.textContent || '').trim() : '';
+    };
+    var headerHasExactName = function () {
+        var header = document.querySelector('[data-e2e="chat-header"], [class*="ChatHeader"], [class*="chatHeader"]');
+        if (!header) return false;
+        var nodes = header.querySelectorAll('*');
+        for (var i = 0; i < nodes.length; i++) {
+            if ((nodes[i].textContent || '').trim() === userName) return true;
+        }
+        return false;
+    };
+
     var searchForUserInCurrentChat = function () {
+        if (byName) return false;
         var currentName;
         if (isGroup) {
             currentName = findCurrentChatName();
@@ -526,6 +597,25 @@
         }
 
         var chatItem = chatItems[chatIndex];
+
+        if (byName) {
+            var shown = rowName(chatItem);
+            if (shown && !checkedUsernames[shown]) { checkedUsernames[shown] = true; newItemsFound++; }
+            if (shown !== userName) {
+                chatIndex++;
+                setTimeout(checkNextChat, 10);
+                return;
+            }
+            var same = Array.prototype.filter.call(chatItems, function (row) { return rowName(row) === userName; });
+            if (same.length > 1) { found = true; reportError('More than one chat has this name'); return; }
+            found = true;
+            chatItem.click();
+            setTimeout(function () {
+                if (headerHasExactName()) sendMessageViaButton();
+                else reportError('Opened chat does not match the name');
+            }, 2000);
+            return;
+        }
 
         // Optimization: Detect type from list item before clicking to avoid unnecessary loads
         var itemAvatars = chatItem.querySelectorAll('img');
@@ -680,5 +770,5 @@
     };
 
     // Start the automation
-    init();
+    waitForMessagesDocument(init);
 })();

@@ -1,0 +1,135 @@
+name: iOS unsigned IPA
+
+# Builds an UNSIGNED iPhone IPA (install it with Sideloadly / AltStore, which sign it with your Apple ID),
+# and smoke-tests the same code in the iOS Simulator (launch + screenshots + logs).
+# The send engine (StreakEngine) and the Shortcuts actions are built without signing; the widget is not built.
+on:
+  workflow_dispatch:
+    inputs:
+      native:
+        description: Build the send engine (StreakEngine) and Shortcuts actions
+        type: boolean
+        default: true
+  push:
+    branches: [claude/ios-build]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  BUILD_NATIVE: ${{ github.event_name == 'push' || inputs.native }}
+
+jobs:
+  ipa:
+    name: Device IPA (unsigned)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp global.ci.json global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-ios
+      - run: brew install xcodegen || true
+
+      - name: Build send engine (unsigned)
+        id: native
+        if: env.BUILD_NATIVE == 'true'
+        continue-on-error: true
+        run: bash scripts/build-ios-native-unsigned.sh device
+
+      - name: Build unsigned app
+        run: |
+          dotnet build src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-ios -c Release \
+            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=ios-arm64 \
+            -p:EnableCodeSigning=false -p:SkipIosNativeBuild=true
+
+      - name: Package IPA
+        run: |
+          APP=$(find src/TiktokStreakSaver/bin/Release/net9.0-ios/ios-arm64 -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qr "StreakSaver-$VERSION-unsigned.ipa" Payload)
+          {
+            echo "## iPhone IPA $VERSION (unsigned)"
+            echo "- Native step: ${{ steps.native.outcome }}"
+            echo "- Frameworks: $(ls "$APP/Frameworks" 2>/dev/null | tr '\n' ' ')"
+            if [ -d "$APP/Frameworks/StreakEngine.framework" ]; then echo "- Send engine: **included**"; else echo "- Send engine: **missing**"; fi
+            if [ -d "$APP/Metadata.appintents" ]; then echo "- Shortcuts metadata: included"; else echo "- Shortcuts metadata: missing"; fi
+            echo "- UI bundle: $(ls "$APP/ui" 2>/dev/null | tr '\n' ' ')"
+            echo "- Size: $(du -h ipa/StreakSaver-*.ipa | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: ipa/*.ipa
+
+  simulator:
+    name: Simulator smoke test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp global.ci.json global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-ios
+      - run: brew install xcodegen || true
+
+      - name: Build send engine for Simulator (unsigned)
+        id: native
+        if: env.BUILD_NATIVE == 'true'
+        continue-on-error: true
+        run: bash scripts/build-ios-native-unsigned.sh simulator
+
+      - name: Build app for Simulator
+        run: |
+          dotnet build src/TiktokStreakSaver/TiktokStreakSaver.csproj -f net9.0-ios -c Debug \
+            -p:TargetFrameworks=net9.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:SkipIosNativeBuild=true
+
+      - name: Launch in Simulator and take screenshots
+        run: |
+          set -x
+          APP=$(find src/TiktokStreakSaver/bin/Debug/net9.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; print(c[-1]['udid'])")
+          xcrun simctl list devices available | grep "$UDID"
+          mkdir -p sim/shots sim/logs
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+
+          run_app() { # name seconds
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/sim/logs/$1-stdout.txt" --stderr="$PWD/sim/logs/$1-stderr.txt" "$UDID" "$BUNDLE" || echo "launch failed"
+            sleep "$2"
+            xcrun simctl io "$UDID" screenshot "sim/shots/$1.png" || true
+            if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then echo "$1: app RUNNING" | tee -a sim/result.txt; else echo "$1: app NOT RUNNING (crashed?)" | tee -a sim/result.txt; fi
+          }
+
+          run_app 1-first-launch 40
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          xcrun simctl spawn "$UDID" defaults write "$BUNDLE" ios_onboarding_complete -bool YES
+          run_app 2-main-ui 40
+          sleep 20
+          xcrun simctl io "$UDID" screenshot sim/shots/3-main-ui-later.png || true
+
+          xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate "process == \"$EXE\"" > sim/logs/app-os-log.txt 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/*"$EXE"* sim/logs/ 2>/dev/null || true
+          {
+            echo "## Simulator smoke test"
+            echo "- Native step: ${{ steps.native.outcome }}"
+            echo "- Device: $(xcrun simctl list devices | grep "$UDID")"
+            sed 's/^/- /' sim/result.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator-smoke
+          path: sim/

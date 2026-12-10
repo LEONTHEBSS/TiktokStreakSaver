@@ -1,6 +1,8 @@
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Services;
 
+using TiktokStreakSaver.Views;
+
 namespace TiktokStreakSaver.Pages;
 
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
@@ -11,6 +13,7 @@ public partial class ProfilePage : ContentPage
     private bool _suppressIntervalChanged = false;
     private bool _suppressRandomizeToggle = false;
     private bool _suppressChatPriorityChanged = false;
+    private bool? _lastSessionValid;
 #if ANDROID
     private readonly UpdateService _updateService;
     private bool _isCheckingUpdates = false;
@@ -45,16 +48,19 @@ public partial class ProfilePage : ContentPage
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
 
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
+        ThemeService.Changed -= OnThemeChanged;
+        ThemeService.Changed += OnThemeChanged;
+        UpdateStyleDescription();
+
+        await Motion.StaggerAsync(ContentStack);
 
         LoadProfilePhoto();
 
         DisplayNameEntry.Text = _sessionService.GetDisplayName();
 
+        UsageStreakSlot.Content = new Views.StreakBadge(Services.UsageStreak.Days, 0, label: "days in app") { WidthRequest = 110 };
+        HighContrastSwitch.IsToggled = ThemeService.HighContrast;
+        ReduceMotionSwitch.IsToggled = !ThemeService.EffectsEnabled;
         ScheduleSwitch.IsToggled = _settingsService.IsScheduled();
         SkipUnreachableSwitch.IsToggled = _settingsService.GetSkipUnreachableUsers();
         _suppressRandomizeToggle = true;
@@ -117,31 +123,56 @@ public partial class ProfilePage : ContentPage
     {
         base.OnDisappearing();
         SessionState.Changed -= OnSessionStateChanged;
+        ThemeService.Changed -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        UpdateStyleDescription();
+        // The login button and session dot colours are set in code, so refresh them too.
+        if (_lastSessionValid.HasValue) _ = ApplyLoginButtonStateAsync(_lastSessionValid.Value);
+    }
+
+    private void UpdateStyleDescription()
+    {
+        StyleDescription.Text = ThemeService.Style switch
+        {
+            AppStyle.Glass => "Glass: frosted translucent panels over a deep indigo backdrop, with luminous edges.",
+            AppStyle.Amoled => "AMOLED: true black with crisp hairlines and neon accent strokes. Easy on OLED batteries.",
+            _ => "Midnight: layered blue-black surfaces with a soft colour glow."
+        };
+    }
+
+    private void OnStyleChipChanged(object? sender, EventArgs e)
+    {
+        Toast.Show(this, $"{ThemeService.Style} style applied", "spark");
+    }
+
+    private void OnPaletteChanged(object? sender, EventArgs e)
+    {
+        Toast.Show(this, $"{ThemeService.Themes[ThemeService.ThemeIndex].Name} colours applied", "spark");
+    }
+
+    private void OnAppIconSelected(object? sender, string key)
+    {
+        Toast.Show(this, "The new icon appears after you leave the app.", "spark");
     }
 
     private void LoadProfilePhoto()
     {
         var photoPath = _sessionService.GetProfileImagePath();
-        if (!string.IsNullOrEmpty(photoPath) && System.IO.File.Exists(photoPath))
-        {
-            ProfilePhoto.Source = ImageSource.FromFile(photoPath);
-            ProfilePhoto.IsVisible = true;
-            ProfileEmoji.IsVisible = false;
-            ProfilePhoto.Clip = new EllipseGeometry
-            {
-                Center = new Point(28, 28),
-                RadiusX = 28,
-                RadiusY = 28
-            };
-        }
-        else
-        {
-            ProfilePhoto.IsVisible = false;
-            ProfileEmoji.IsVisible = true;
-        }
+        ProfileCard.PhotoSource = !string.IsNullOrEmpty(photoPath) && System.IO.File.Exists(photoPath)
+            ? ImageSource.FromFile(photoPath)
+            : null;
+        ProfileCard.DisplayName = _sessionService.GetDisplayName();
     }
 
-    private async void OnProfilePhotoTapped(object? sender, TappedEventArgs e)
+    private async void OnProfileCardAvatarTapped(object? sender, EventArgs e)
+    {
+        await PickProfilePhotoAsync();
+    }
+
+    private async Task PickProfilePhotoAsync()
     {
         try
         {
@@ -176,6 +207,7 @@ public partial class ProfilePage : ContentPage
     private void OnDisplayNameChanged(object? sender, EventArgs e)
     {
         _sessionService.SetDisplayName(DisplayNameEntry.Text ?? "User");
+        ProfileCard.DisplayName = _sessionService.GetDisplayName();
     }
 
     private async Task UpdateLoginButtonStateAsync()
@@ -186,6 +218,8 @@ public partial class ProfilePage : ContentPage
 
     private async Task ApplyLoginButtonStateAsync(bool isSessionValid)
     {
+        _lastSessionValid = isSessionValid;
+        ProfileCard.Subtitle = isSessionValid ? "TikTok connected" : "Not logged in to TikTok";
         await LoginButton.FadeTo(0.5, 100);
 
         if (isSessionValid)
@@ -232,6 +266,32 @@ public partial class ProfilePage : ContentPage
         await Navigation.PushAsync(new IosLimitationsPage());
     }
 
+    private void OnHighContrastToggled(object? sender, ToggledEventArgs e) => ThemeService.HighContrast = e.Value;
+
+    private void OnReduceMotionToggled(object? sender, ToggledEventArgs e)
+    {
+        if (e.Value == !ThemeService.EffectsEnabled) return;
+        ThemeService.EffectsEnabled = !e.Value;
+    }
+
+    private void OnEnglishClicked(object? sender, EventArgs e) => SetLanguage(false);
+
+    private void OnHebrewClicked(object? sender, EventArgs e) => SetLanguage(true);
+
+    private static void SetLanguage(bool hebrew)
+    {
+        if (Loc.Hebrew == hebrew) return;
+        Loc.Hebrew = hebrew;
+        if (Application.Current?.Windows.FirstOrDefault() is { } window)
+            window.Page = new AppShell();
+    }
+
+    private async void OnReplayTutorialClicked(object? sender, EventArgs e)
+    {
+        Preferences.Default.Remove(Views.TutorialView.SeenKey);
+        await Shell.Current.GoToAsync("//DashboardPage");
+    }
+
     private void OnScheduleToggled(object? sender, ToggledEventArgs e)
     {
         ScheduleOptionsPanel.IsVisible = e.Value;
@@ -266,6 +326,14 @@ public partial class ProfilePage : ContentPage
             TiktokStreakSaver.Platforms.Android.StreakScheduler.ScheduleNextRun(context);
         }
 #endif
+    }
+
+    private void OnTimePresetClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button button || !TimeSpan.TryParse(button.Text, out var time)) return;
+        // OnTimePickerChanged saves and reschedules.
+        ScheduleTimePicker.Time = time;
+        Toast.Show(this, $"Send time set to {button.Text}");
     }
 
     private void OnTimePickerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -377,7 +445,7 @@ public partial class ProfilePage : ContentPage
             }
             else
             {
-                await DisplayAlert("Up to Date", $"You are already on the latest version (v{currentVersion}).", "OK");
+                Toast.Show(this, $"You are on the latest version (v{currentVersion}).");
             }
         }
         catch (Exception ex)

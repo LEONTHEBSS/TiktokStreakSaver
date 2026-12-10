@@ -1,4 +1,4 @@
-﻿using Android.App;
+using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
@@ -7,7 +7,9 @@ using AndroidX.Core.Content;
 
 namespace TiktokStreakSaver
 {
-    [Activity(Theme = "@style/App.StartingTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+    // Declared by hand in AndroidManifest.xml: the launcher <activity-alias> entries must come after it.
+    // Do not add [Activity] here.
+    [global::Android.Runtime.Register("com/jon2g/tiktokstreaksaver/MainActivity")]
     [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
     public class MainActivity : MauiAppCompatActivity
     {
@@ -22,6 +24,25 @@ namespace TiktokStreakSaver
             
             // Request notification permission for Android 13+
             RequestNotificationPermission();
+
+            // Alarms are lost on force-stop or app update, so re-arm the reminder on each launch.
+            try
+            {
+                TiktokStreakSaver.Platforms.Android.DailyReminderScheduler.Sync(this);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"MainActivity: reminder sync failed: {ex.Message}");
+            }
+
+            try
+            {
+                TiktokStreakSaver.Platforms.Android.StreakScheduler.Resync(this);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"MainActivity: schedule sync failed: {ex.Message}");
+            }
         }
 
         private void CreateNotificationChannel()
