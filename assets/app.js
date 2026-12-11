@@ -1,6 +1,8 @@
 // Flip to true once a GitHub release with an APK exists.
 const ANDROID_RELEASED = true;
 const ANDROID_URL = 'https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/download/v0.1.111/StreakSaver-0.1.111.apk';
+// iPhone test build: unsigned IPA, installed from a computer with Sideloadly
+const IPHONE_URL = 'https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/download/v0.1.111/StreakSaver-0.1.111-unsigned.ipa';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -198,11 +200,18 @@ if (win) {
   win.querySelector('p').innerHTML = t('לצפייה בעיצוב בלבד: התחברות ושליחה עוד לא פועלות. מחלצים את הקובץ ופותחים את TiktokStreakSaver.exe.','Look only: sign-in and sending do not work yet. Unzip and open TiktokStreakSaver.exe.');
   win.insertAdjacentHTML('beforeend', `<a class="ghost dl" href="https://github.com/LEONTHEBSS/TiktokStreakSaver/releases/download/v0.1.102/StreakSaver-Windows-preview.zip">${t('הורדה','Download')}</a>`);
 }
+const iph = byName('iPhone');
+if (iph) {
+  iph.classList.remove('soon');
+  iph.querySelector('strong').innerHTML = t('גרסת ניסוי','Test version');
+  iph.querySelector('p').innerHTML = t('עוד לא נוסתה על אייפון אמיתי. מתקינים מהמחשב עם Sideloadly ומחדשים את ההתקנה כל 7 ימים. לא אוטומטית לגמרי, ובלי שליחת מדבקות.','Not yet tried on a real iPhone. Install it from a computer with Sideloadly and renew the install every 7 days. Not fully automatic, and no sticker sending yet.');
+  iph.insertAdjacentHTML('beforeend', `<a class="ghost dl" href="${IPHONE_URL}">${t('הורדה','Download')}</a>`);
+}
 const mine = os === 'android' ? document.querySelector('#download .android') : byName(os);
 if (mine) {
   mine.classList.add('mine');
   const top = document.querySelector('.hero .actions .cta');
-  top.innerHTML = os === 'android' ? t('הורדה לאנדרואיד','Download for Android') : os === 'Windows' ? t('תצוגה ל-Windows','Windows preview') : t('מצב הגרסה ל-' + os, os + ' status');
+  top.innerHTML = os === 'android' ? t('הורדה לאנדרואיד','Download for Android') : os === 'Windows' ? t('תצוגה ל-Windows','Windows preview') : os === 'iPhone' ? t('גרסת ניסוי לאייפון','iPhone test version') : t('מצב הגרסה ל-' + os, os + ' status');
 }
 document.querySelector('#download .android p').insertAdjacentHTML('afterend', `<p>${t('התקנה: מורידים, פותחים את הקובץ ומאשרים התקנה ממקור לא מוכר. נבדק באמולטור בלבד.','Install: download, open the file and allow unknown sources. Tested on an emulator only.')}</p>`);
 // things are born out of a flame: it bursts up, the element emerges from it
