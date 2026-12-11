@@ -324,3 +324,8 @@ body{position:relative}
 .phone-demo video{width:min(260px,70vw);aspect-ratio:390/844;border-radius:34px;border:6px solid #1a1530;background:#080612;box-shadow:0 20px 40px -20px #000}
 .phone-demo figcaption{color:#aeacc4;font-size:14px;text-align:center}
 .phone-demo figcaption span{display:block}
+.stk{display:flex;gap:8px;font-size:30px;line-height:1;margin-bottom:6px}
+.stk i{font-style:normal;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff22}
+.pf-note{text-align:center;color:#b9b2d6;margin:-6px 0 18px}
+.bento .t-sticker{grid-column:1/-1;grid-area:auto/1/auto/-1}
+.t-sticker .body{background:radial-gradient(70% 120% at 90% 0,#fe2c5533,transparent 70%),linear-gradient(160deg,#ffffff17,#ffffff05)}
